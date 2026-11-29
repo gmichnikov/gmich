@@ -5,6 +5,7 @@
 
 {% block styles %}
 <link rel="stylesheet" href="{{ url_for('been.static', filename='been.css') }}">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.css">
 {% endblock %}
 
 {% block content %}
@@ -31,6 +32,19 @@
         </ul>
         {% endif %}
     </header>
+
+    <section class="been-map-card" aria-label="Map">
+        <div id="been-map" class="been-map"
+            data-map-url="{{ url_for('been.map_data') }}"
+            data-countries-url="{{ url_for('been.static', filename='geo/countries.geojson') }}"
+            data-regions-url="{{ url_for('been.static', filename='geo/regions.geojson') }}"></div>
+        <ul class="been-legend">
+            <li><span class="been-swatch been-swatch-country"></span> Country</li>
+            <li><span class="been-swatch been-swatch-region"></span> State or province</li>
+            <li><span class="been-swatch been-swatch-place"></span> Place</li>
+            <li><span class="been-swatch been-swatch-water"></span> Water</li>
+        </ul>
+    </section>
 
     <section class="been-card" aria-labelledby="been-add-heading">
         <h2 id="been-add-heading" class="been-card-title">Add a place</h2>
@@ -107,5 +121,7 @@
         {% endif %}
     </section>
 </div>
+<script src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
+<script src="{{ url_for('been.static', filename='been-map.js') }}"></script>
 <script src="{{ url_for('been.static', filename='been.js') }}"></script>
 {% endblock %}

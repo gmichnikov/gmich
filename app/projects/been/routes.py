@@ -9,11 +9,12 @@ from flask_login import current_user, login_required
 from sqlalchemy.orm import joinedload
 
 from app import db
+from app.projects.been.activities import ACTIVITIES
+from app.projects.been.mapdata import build_map_payload
 from app.projects.been.models import BeenPlace, BeenVisit
 from app.projects.been.parsing import VisitInputError, when_input_value
 from app.projects.been.places import build_paste_preview, search_places
 from app.projects.been.present import visit_meta, visit_title
-from app.projects.been.activities import ACTIVITIES
 from app.projects.been.records import add_visit, delete_visit, update_visit
 from app.utils.logging import log_project_visit
 
@@ -112,6 +113,18 @@ def search():
     except requests.RequestException:
         return jsonify({"error": "Place search is unavailable right now.", "results": []}), 502
     return jsonify({"results": results})
+
+
+@been_bp.route("/map.json")
+@login_required
+def map_data():
+    places = BeenPlace.query.filter_by(user_id=current_user.id).all()
+    visits = BeenVisit.query.filter_by(user_id=current_user.id).all()
+    visits_by_place = {}
+    for visit in visits:
+        visits_by_place.setdefault(visit.place_id, []).append(visit)
+    payload = build_map_payload((place, visits_by_place.get(place.id, [])) for place in places)
+    return jsonify(payload)
 
 
 @been_bp.route("/visits", methods=["POST"])

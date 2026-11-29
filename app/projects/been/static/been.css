@@ -11,6 +11,8 @@
     border-radius: 16px;
     padding: 28px 24px 36px;
     box-shadow: 0 12px 40px rgba(28, 25, 21, 0.12);
+    position: relative;
+    z-index: 0;
 }
 
 .been-header {
@@ -300,6 +302,73 @@
     margin-top: 16px;
 }
 
+.been-map-card {
+    position: relative;
+    margin-bottom: 14px;
+    border: 1px solid var(--been-line);
+    border-radius: 12px;
+    overflow: hidden;
+    background: #fffdf8;
+}
+
+.been-map {
+    height: 460px;
+    width: 100%;
+    background: #e7e1d6;
+}
+
+.been-map-message {
+    position: absolute;
+    left: 16px;
+    bottom: 52px;
+    z-index: 500;
+    margin: 0;
+    padding: 8px 12px;
+    background: #fffdf8;
+    border-radius: 8px;
+    color: var(--been-ink);
+}
+
+.been-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    list-style: none;
+    margin: 0;
+    padding: 10px 14px 12px;
+    color: var(--been-muted);
+    font-size: 0.85rem;
+}
+
+.been-legend li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.been-swatch {
+    width: 12px;
+    height: 12px;
+    border-radius: 999px;
+    display: inline-block;
+}
+
+.been-swatch-country {
+    background: #e6c36a;
+}
+
+.been-swatch-region {
+    background: #d08a2c;
+}
+
+.been-swatch-place {
+    background: #243028;
+}
+
+.been-swatch-water {
+    background: #1d6fbf;
+}
+
 .been-delete {
     margin-top: 8px;
 }
@@ -320,6 +389,10 @@
 
     .been-title {
         font-size: 1.7rem;
+    }
+
+    .been-map {
+        height: 320px;
     }
 
     .been-review-when {
