@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Basketball Tracker - Games{% endblock %}
+{% block title %}Basketball Tracker{% endblock %}
 
 {% block styles %}
 <link rel="stylesheet" href="{{ url_for('basketball_tracker.static', filename='basketball_tracker/style.css') }}">
@@ -12,62 +12,52 @@
         <a href="{{ url_for('basketball_tracker.index') }}" class="bbt-nav-link active">Games</a>
         <a href="{{ url_for('basketball_tracker.teams') }}" class="bbt-nav-link">Teams</a>
     </div>
-    
+
     <div class="bbt-p-1">
         <h1 style="margin-bottom: 1.5rem;">Basketball Tracker</h1>
-        
-        <!-- Create Game Section -->
+
         <div class="bbt-card">
-            <div class="bbt-card-title" style="display: flex; justify-content: space-between; align-items: center; cursor: pointer;" onclick="toggleCreateForm()">
-                <span>Create New Game</span>
-                <span id="create-toggle-icon">⊕</span>
-            </div>
-            
-            <div id="create-game-form" style="display: none; margin-top: 1rem;">
-                {% if teams|length < 2 %}
-                    <div class="bbt-empty-state" style="padding: 1rem;">
-                        <p>You need at least two teams to create a game.</p>
-                        <a href="{{ url_for('basketball_tracker.teams') }}" class="bbt-button bbt-mt-1" style="display: inline-block; text-decoration: none;">Manage Teams</a>
+            <div class="bbt-card-title">Start a game</div>
+            <form method="POST" action="{{ url_for('basketball_tracker.create_game') }}" style="margin-top: 1rem;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                {% if teams|length == 0 %}
+                    <div class="bbt-form-group">
+                        <label for="your_team_name" class="bbt-label">Your team</label>
+                        <input type="text" id="your_team_name" name="your_team_name" class="bbt-input" required maxlength="100" autocomplete="organization">
                     </div>
+                {% elif teams|length == 1 %}
+                    <input type="hidden" name="team1_id" value="{{ teams[0].id }}">
+                    <p class="bbt-your-team">Your team: <strong>{{ teams[0].name }}</strong></p>
                 {% else %}
-                    <form method="POST" action="{{ url_for('basketball_tracker.create_game') }}">
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        
-                        <div class="bbt-form-group">
-                            <label for="team1_id" class="bbt-label">Team 1 (Home)</label>
-                            <select id="team1_id" name="team1_id" class="bbt-select" required>
-                                <option value="">Select Team 1</option>
-                                {% for team in teams %}
-                                    <option value="{{ team.id }}">{{ team.name }}</option>
-                                {% endfor %}
-                            </select>
-                        </div>
-                        
-                        <div class="bbt-form-group">
-                            <label for="team2_id" class="bbt-label">Team 2 (Away)</label>
-                            <select id="team2_id" name="team2_id" class="bbt-select" required>
-                                <option value="">Select Team 2</option>
-                                {% for team in teams %}
-                                    <option value="{{ team.id }}">{{ team.name }}</option>
-                                {% endfor %}
-                            </select>
-                        </div>
-                        
-                        <div class="bbt-form-group">
-                            <label for="game_date" class="bbt-label">Game Date</label>
-                            <input type="date" id="game_date" name="game_date" class="bbt-input" required value="{{ today_date if today_date else '' }}">
-                        </div>
-                        
-                        <button type="submit" class="bbt-button" style="width: 100%;">Create Game</button>
-                    </form>
+                    <div class="bbt-form-group">
+                        <label for="team1_id" class="bbt-label">Your team</label>
+                        <select id="team1_id" name="team1_id" class="bbt-select" required>
+                            <option value="">Select your team</option>
+                            {% for team in teams %}
+                                <option value="{{ team.id }}" {% if team.id == default_team_id %}selected{% endif %}>{{ team.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
                 {% endif %}
-            </div>
+
+                <div class="bbt-form-group">
+                    <label for="opponent_name" class="bbt-label">Opponent</label>
+                    <input type="text" id="opponent_name" name="opponent_name" class="bbt-input" required maxlength="100" autocomplete="organization" placeholder="Hawks">
+                </div>
+
+                <div class="bbt-form-group">
+                    <label for="game_date" class="bbt-label">Date</label>
+                    <input type="date" id="game_date" name="game_date" class="bbt-input" required value="{{ today_date }}">
+                </div>
+
+                <button type="submit" class="bbt-button" style="width: 100%;">Start game</button>
+            </form>
         </div>
-        
-        <!-- Games List -->
+
         <div class="bbt-card">
-            <div class="bbt-card-title">Recent Games</div>
-            
+            <div class="bbt-card-title">Games</div>
+
             {% if games %}
                 <ul class="bbt-list">
                     {% for game in games %}
@@ -76,10 +66,15 @@
                             <div style="display: flex; justify-content: space-between; align-items: center;">
                                 <div>
                                     <div style="font-size: 1.1rem; font-weight: 600;">
-                                        {{ game.team1.name }} vs {{ game.team2.name }}
+                                        {% if game.game_date.year == today_year %}
+                                            {{ game.game_date.strftime('%b') }} {{ game.game_date.day }}
+                                        {% else %}
+                                            {{ game.game_date.strftime('%b') }} {{ game.game_date.day }}, {{ game.game_date.year }}
+                                        {% endif %}
+                                        · {{ game.team2.name }}
                                     </div>
                                     <div style="font-size: 0.85rem; color: var(--bbt-text-secondary); margin-top: 0.25rem;">
-                                        {{ game.game_date.strftime('%b %d, %Y') }}
+                                        {{ game.team1.name }}
                                     </div>
                                 </div>
                                 <div style="color: var(--bbt-gray-dark);">
@@ -94,34 +89,10 @@
                 </ul>
             {% else %}
                 <div class="bbt-empty-state">
-                    <div class="bbt-empty-state-icon">🕒</div>
-                    <p>No games tracked yet.</p>
+                    <p>No games yet.</p>
                 </div>
             {% endif %}
         </div>
     </div>
 </div>
-
-<script>
-    // Set default date to today
-    document.addEventListener('DOMContentLoaded', function() {
-        const dateInput = document.getElementById('game_date');
-        if (dateInput && !dateInput.value) {
-            const today = new Date().toISOString().split('T')[0];
-            dateInput.value = today;
-        }
-    });
-
-    function toggleCreateForm() {
-        const form = document.getElementById('create-game-form');
-        const icon = document.getElementById('create-toggle-icon');
-        if (form.style.display === 'none') {
-            form.style.display = 'block';
-            icon.textContent = '⊖';
-        } else {
-            form.style.display = 'none';
-            icon.textContent = '⊕';
-        }
-    }
-</script>
 {% endblock %}

@@ -1,10 +1,17 @@
 """
 Basketball Tracker Routes
 """
+from datetime import date, datetime
+
 from flask import Blueprint, render_template, request, redirect, url_for, jsonify, flash
 from flask_login import login_required, current_user
 from app import db
 from app.projects.basketball_tracker.models import BasketballTeam, BasketballGame, BasketballEvent
+from app.projects.basketball_tracker.stats import (
+    is_live_event,
+    summarize_team,
+    summary_has_events,
+)
 from app.utils.logging import log_project_visit
 
 basketball_tracker = Blueprint('basketball_tracker', __name__,
@@ -13,62 +20,107 @@ basketball_tracker = Blueprint('basketball_tracker', __name__,
                                static_url_path='/static')
 
 
+def _find_team_by_name(user_id, name):
+    return BasketballTeam.query.filter(
+        BasketballTeam.user_id == user_id,
+        db.func.lower(BasketballTeam.name) == name.lower(),
+    ).first()
+
+
+def _game_label(game):
+    month = game.game_date.strftime("%b")
+    label = f"{month} {game.game_date.day}"
+    if game.game_date.year != date.today().year:
+        label = f"{label}, {game.game_date.year}"
+    return f"{label} · {game.team2.name}"
+
+
 @basketball_tracker.route('/')
 @login_required
 def index():
     """Home page showing games list and teams navigation"""
-    from datetime import date
     log_project_visit('basketball_tracker', 'Basketball Tracker')
     user_teams = BasketballTeam.query.filter_by(user_id=current_user.id).order_by(BasketballTeam.name).all()
     user_games = BasketballGame.query.filter_by(user_id=current_user.id).order_by(BasketballGame.game_date.desc(), BasketballGame.created_at.desc()).all()
-    return render_template('basketball_tracker/index.html', 
-                           teams=user_teams, 
+    default_team_id = user_games[0].team1_id if user_games else None
+    return render_template('basketball_tracker/index.html',
+                           teams=user_teams,
                            games=user_games,
-                           today_date=date.today().isoformat())
+                           today_date=date.today().isoformat(),
+                           today_year=date.today().year,
+                           default_team_id=default_team_id)
 
 
 @basketball_tracker.route('/games/create', methods=['POST'])
 @login_required
 def create_game():
-    """Create a new game"""
+    """Start a game for your team against a named opponent."""
     team1_id = request.form.get('team1_id', type=int)
-    team2_id = request.form.get('team2_id', type=int)
+    your_team_name = request.form.get('your_team_name', '').strip()
+    opponent_name = request.form.get('opponent_name', '').strip()
     game_date_str = request.form.get('game_date')
-    
-    if not team1_id or not team2_id or not game_date_str:
-        flash('All fields are required to create a game', 'error')
+
+    if not opponent_name or not game_date_str:
+        flash('Opponent and date are required', 'error')
         return redirect(url_for('basketball_tracker.index'))
-    
-    if team1_id == team2_id:
-        flash('A team cannot play against itself', 'error')
+
+    if len(opponent_name) > 100 or len(your_team_name) > 100:
+        flash('Names have to be 100 characters or fewer', 'error')
         return redirect(url_for('basketball_tracker.index'))
-    
+
     try:
-        from datetime import datetime
         game_date = datetime.strptime(game_date_str, '%Y-%m-%d').date()
     except ValueError:
         flash('Invalid date format', 'error')
         return redirect(url_for('basketball_tracker.index'))
-    
-    # Verify teams belong to user
-    team1 = BasketballTeam.query.get(team1_id)
-    team2 = BasketballTeam.query.get(team2_id)
-    
-    if not team1 or team1.user_id != current_user.id or not team2 or team2.user_id != current_user.id:
-        flash('Invalid teams selected', 'error')
+
+    team1 = None
+    if team1_id:
+        team1 = db.session.get(BasketballTeam, team1_id)
+        if not team1 or team1.user_id != current_user.id:
+            flash('Pick your team', 'error')
+            return redirect(url_for('basketball_tracker.index'))
+    elif your_team_name:
+        if your_team_name.lower() == opponent_name.lower():
+            flash('Opponent has to be a different name than your team', 'error')
+            return redirect(url_for('basketball_tracker.index'))
+        team1 = _find_team_by_name(current_user.id, your_team_name)
+        if not team1:
+            team1 = BasketballTeam(user_id=current_user.id, name=your_team_name)
+            db.session.add(team1)
+    else:
+        user_teams = BasketballTeam.query.filter_by(user_id=current_user.id).all()
+        if len(user_teams) == 1:
+            team1 = user_teams[0]
+        else:
+            flash('Pick your team', 'error')
+            return redirect(url_for('basketball_tracker.index'))
+
+    if team1.name.lower() == opponent_name.lower():
+        db.session.rollback()
+        flash('Opponent has to be a different name than your team', 'error')
         return redirect(url_for('basketball_tracker.index'))
-    
+
+    team2 = _find_team_by_name(current_user.id, opponent_name)
+    if team2 and team1.id is not None and team2.id == team1.id:
+        db.session.rollback()
+        flash('Opponent has to be a different name than your team', 'error')
+        return redirect(url_for('basketball_tracker.index'))
+    if not team2:
+        team2 = BasketballTeam(user_id=current_user.id, name=opponent_name)
+        db.session.add(team2)
+
+    db.session.flush()
     new_game = BasketballGame(
         user_id=current_user.id,
-        team1_id=team1_id,
-        team2_id=team2_id,
+        team1_id=team1.id,
+        team2_id=team2.id,
         game_date=game_date,
         current_period=1
     )
     db.session.add(new_game)
     db.session.commit()
-    
-    flash(f'Game between {team1.name} and {team2.name} created!', 'success')
+
     return redirect(url_for('basketball_tracker.game', game_id=new_game.id))
 
 
@@ -140,10 +192,22 @@ def game(game_id):
         flash('You do not have permission to view this game', 'error')
         return redirect(url_for('basketball_tracker.index'))
     
-    # Fetch initial events to pass to template
     initial_events = BasketballEvent.query.filter_by(game_id=game_id).order_by(BasketballEvent.created_at.desc()).all()
-        
-    return render_template('basketball_tracker/game.html', game=game_obj, initial_events=initial_events)
+    events_payload = [
+        {
+            'id': event.id,
+            'category': event.event_category,
+            'subcategory': event.event_subcategory,
+        }
+        for event in initial_events
+    ]
+
+    return render_template(
+        'basketball_tracker/game.html',
+        game=game_obj,
+        events_payload=events_payload,
+        game_label=_game_label(game_obj),
+    )
 
 
 @basketball_tracker.route('/game/<int:game_id>/event', methods=['POST'])
@@ -157,23 +221,17 @@ def add_event(game_id):
     data = request.get_json()
     if not data:
         return jsonify({'error': 'No data provided'}), 400
-    
-    team_id = data.get('team_id')
-    period = data.get('period')
+
     category = data.get('event_category')
     subcategory = data.get('event_subcategory')
-    
-    if not all([team_id, period, category, subcategory]):
-        return jsonify({'error': 'Missing required fields'}), 400
-    
-    # Verify team belongs to game
-    if team_id not in [game_obj.team1_id, game_obj.team2_id]:
-        return jsonify({'error': 'Invalid team for this game'}), 400
-    
+
+    if not is_live_event(category, subcategory):
+        return jsonify({'error': 'Unknown event'}), 400
+
     new_event = BasketballEvent(
         game_id=game_id,
-        team_id=team_id,
-        period=period,
+        team_id=game_obj.team1_id,
+        period=1,
         event_category=category,
         event_subcategory=subcategory
     )
@@ -240,71 +298,19 @@ def get_events(game_id):
     })
 
 
-def calculate_game_stats(game):
-    """Helper to calculate stats for both teams in a game"""
-    stats = {
-        'team1': {'id': game.team1_id, 'name': game.team1.name, 'points': 0, 'fgm': 0, 'fga': 0, 'tp_m': 0, 'tp_a': 0, 'ftm': 0, 'fta': 0, 'to': 0, 'reb': 0, 'to_travel': 0, 'to_steal': 0, 'to_other': 0, 'shot_layup_m': 0, 'shot_layup_a': 0, 'shot_close2_m': 0, 'shot_close2_a': 0, 'shot_far2_m': 0, 'shot_far2_a': 0},
-        'team2': {'id': game.team2_id, 'name': game.team2.name, 'points': 0, 'fgm': 0, 'fga': 0, 'tp_m': 0, 'tp_a': 0, 'ftm': 0, 'fta': 0, 'to': 0, 'reb': 0, 'to_travel': 0, 'to_steal': 0, 'to_other': 0, 'shot_layup_m': 0, 'shot_layup_a': 0, 'shot_close2_m': 0, 'shot_close2_a': 0, 'shot_far2_m': 0, 'shot_far2_a': 0}
-    }
-    
+def game_stats_payload(game):
+    """Stats for the tracking screen. Opponent block is omitted when they have no events."""
     events = BasketballEvent.query.filter_by(game_id=game.id).all()
-    
-    for e in events:
-        team_key = 'team1' if e.team_id == game.team1_id else 'team2'
-        t = stats[team_key]
-        
-        if e.event_category == 'make':
-            if e.event_subcategory == 'Free Throw':
-                t['points'] += 1
-                t['ftm'] += 1
-                t['fta'] += 1
-            elif e.event_subcategory == '3-Pointer':
-                t['points'] += 3
-                t['tp_m'] += 1
-                t['tp_a'] += 1
-            else:
-                # 2-pointers
-                t['points'] += 2
-                t['fgm'] += 1
-                t['fga'] += 1
-                if e.event_subcategory == 'Layup': 
-                    t['shot_layup_m'] += 1
-                    t['shot_layup_a'] += 1
-                elif e.event_subcategory == 'Close 2': 
-                    t['shot_close2_m'] += 1
-                    t['shot_close2_a'] += 1
-                elif e.event_subcategory == 'Far 2': 
-                    t['shot_far2_m'] += 1
-                    t['shot_far2_a'] += 1
-                
-        elif e.event_category == 'miss':
-            if e.event_subcategory == 'Free Throw':
-                t['fta'] += 1
-            elif e.event_subcategory == '3-Pointer':
-                t['tp_a'] += 1
-            else:
-                t['fga'] += 1
-                if e.event_subcategory == 'Layup': t['shot_layup_a'] += 1
-                elif e.event_subcategory == 'Close 2': t['shot_close2_a'] += 1
-                elif e.event_subcategory == 'Far 2': t['shot_far2_a'] += 1
-                
-        elif e.event_category == 'turnover':
-            t['to'] += 1
-            if e.event_subcategory == 'Traveling': t['to_travel'] += 1
-            elif e.event_subcategory == 'Steal': t['to_steal'] += 1
-            else: t['to_other'] += 1
-            
-        elif e.event_category == 'rebound':
-            t['reb'] += 1
-
-    # Calculate percentages with division-by-zero protection
-    for key in ['team1', 'team2']:
-        t = stats[key]
-        t['fg_pct'] = (t['fgm'] / t['fga'] * 100) if t['fga'] > 0 else None
-        t['tp_pct'] = (t['tp_m'] / t['tp_a'] * 100) if t['tp_a'] > 0 else None
-        t['ft_pct'] = (t['ftm'] / t['fta'] * 100) if t['fta'] > 0 else None
-        
-    return stats
+    yours = summarize_team(events, game.team1_id)
+    opponent = summarize_team(events, game.team2_id)
+    payload = {
+        'game_label': _game_label(game),
+        'your_name': game.team1.name,
+        'your_team': yours,
+        'opponent_name': game.team2.name,
+        'opponent': opponent if summary_has_events(opponent) else None,
+    }
+    return payload
 
 
 @basketball_tracker.route('/game/<int:game_id>/stats')
@@ -314,9 +320,8 @@ def get_game_stats(game_id):
     game_obj = BasketballGame.query.get_or_404(game_id)
     if game_obj.user_id != current_user.id:
         return jsonify({'error': 'Unauthorized'}), 403
-        
-    stats = calculate_game_stats(game_obj)
-    return jsonify(stats)
+
+    return jsonify(game_stats_payload(game_obj))
 
 
 @basketball_tracker.route('/game/<int:game_id>/delete', methods=['DELETE'])

@@ -779,3 +779,264 @@
     }
 }
 
+/* ===== Live tracking screen ===== */
+body.bbt-live {
+    background: #f4f6f8;
+    overflow: hidden;
+    height: 100dvh;
+}
+
+body.bbt-live .navbar,
+body.bbt-live .footer {
+    display: none;
+}
+
+body.bbt-live .main-content {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    min-height: 0;
+    height: 100dvh;
+}
+
+.bbt-your-team {
+    margin-bottom: 0.75rem;
+    color: var(--bbt-text-primary);
+}
+
+.bbt-teams-note {
+    margin-bottom: 1.5rem;
+    color: var(--bbt-text-secondary);
+    font-size: 0.9rem;
+}
+
+.bbt-live-app {
+    height: 100dvh;
+    max-width: 640px;
+    margin: 0 auto;
+    background: #f4f6f8;
+    display: flex;
+    flex-direction: column;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    box-sizing: border-box;
+}
+
+.bbt-live-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 8px 0;
+    flex: 0 0 auto;
+}
+
+.bbt-live-back,
+.bbt-live-mode,
+#bbt-undo {
+    min-height: 44px;
+    border-radius: 10px;
+    font-size: 1rem;
+    font-weight: 700;
+    touch-action: manipulation;
+}
+
+.bbt-live-back {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 12px;
+    color: #1e3c72;
+    text-decoration: none;
+}
+
+.bbt-live-mode,
+#bbt-undo {
+    border: 1px solid #c5ced6;
+    background: white;
+    color: #1e3c72;
+    padding: 0 14px;
+    cursor: pointer;
+}
+
+#bbt-track[hidden],
+#bbt-stats[hidden] {
+    display: none !important;
+}
+
+#bbt-track {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.bbt-live-last {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 8px 6px;
+    flex: 0 0 auto;
+}
+
+#bbt-last-event {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #1c2833;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.bbt-shot-table {
+    flex: 1.55 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 0 8px;
+}
+
+.bbt-shot-head,
+.bbt-shot-row {
+    display: grid;
+    grid-template-columns: 6.2rem 1fr 1fr;
+    gap: 6px;
+    align-items: stretch;
+}
+
+.bbt-shot-head {
+    flex: 0 0 auto;
+    color: #5c6b7a;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    text-align: center;
+}
+
+.bbt-shot-row {
+    flex: 1;
+    min-height: 44px;
+}
+
+.bbt-shot-name {
+    display: flex;
+    align-items: center;
+    font-weight: 800;
+    font-size: 0.95rem;
+    line-height: 1.1;
+    color: #1c2833;
+}
+
+.bbt-tap {
+    border: none;
+    border-radius: 12px;
+    font-size: 1.15rem;
+    font-weight: 800;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.bbt-tap:active,
+.bbt-tap.bbt-tapped {
+    transform: scale(0.97);
+    filter: brightness(0.92);
+}
+
+.bbt-tap-make {
+    background: #1f8a4c;
+    color: white;
+}
+
+.bbt-tap-miss {
+    background: #f8d6d2;
+    color: #8e2218;
+}
+
+.bbt-to-grid {
+    flex: 1 1 0;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 6px;
+    padding: 8px;
+}
+
+.bbt-tap-to {
+    min-height: 48px;
+    height: 100%;
+    background: #ffe8c2;
+    color: #7a4a08;
+}
+
+#bbt-stats {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 8px 16px 24px;
+}
+
+.bbt-stats-title {
+    font-size: 1.35rem;
+    margin: 4px 0 16px;
+    color: #1c2833;
+}
+
+.bbt-stats-block + .bbt-stats-block {
+    margin-top: 20px;
+}
+
+.bbt-stats-block h2,
+.bbt-stats-block h3 {
+    font-size: 0.8rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #5c6b7a;
+    margin: 14px 0 6px;
+}
+
+.bbt-stats-rows {
+    background: white;
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.bbt-stat-line {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border-bottom: 1px solid #eef1f4;
+    font-size: 1.05rem;
+}
+
+.bbt-stat-line:last-child {
+    border-bottom: none;
+}
+
+.bbt-stat-line span:last-child {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.bbt-delete-game {
+    display: block;
+    margin: 28px auto 8px;
+    background: transparent;
+    border: none;
+    color: #a33b32;
+    font-size: 0.95rem;
+    font-weight: 700;
+    min-height: 44px;
+    cursor: pointer;
+}
+
+.bbt-stats-error {
+    color: #a33b32;
+    text-align: center;
+    margin-top: 8px;
+}
+
