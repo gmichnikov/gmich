@@ -5,7 +5,7 @@ from datetime import datetime
 
 from flask import Blueprint, render_template, request
 
-from app.projects.njt.live import LiveError, live_board
+from app.projects.njt.live import LiveError, live_board, train_detail, vehicle_positions
 from app.projects.njt.schedule import EASTERN, ScheduleError, commute_day, terminal_for
 from app.utils.logging import log_project_visit
 
@@ -43,6 +43,12 @@ def index():
         logger.warning("NJT live board failed: %s", exc)
         live_error = str(exc)
 
+    moving = set()
+    try:
+        moving = set(vehicle_positions(now))
+    except LiveError as exc:
+        logger.warning("NJT vehicle positions failed: %s", exc)
+
     return render_template(
         "njt/index.html",
         today_label=now.strftime("%A, %B %-d"),
@@ -52,4 +58,26 @@ def index():
         schedule_error=schedule_error,
         live=live,
         live_error=live_error,
+        moving=moving,
+    )
+
+
+@njt_bp.route("/train/<train_id>")
+def train(train_id):
+    """Where one moving train is, and which stops it has already left."""
+    log_project_visit("njt", "NJT train")
+    terminal = terminal_for(request.args.get("dest"))
+    error = None
+    detail = None
+    try:
+        detail = train_detail(train_id)
+    except LiveError as exc:
+        logger.warning("NJT train %s failed: %s", train_id, exc)
+        error = str(exc)
+    return render_template(
+        "njt/train.html",
+        terminal=terminal,
+        train_id=(train_id or "").strip().upper(),
+        detail=detail,
+        error=error,
     )

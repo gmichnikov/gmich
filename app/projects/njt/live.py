@@ -2,6 +2,8 @@
 
 import fcntl
 import json
+import re
+import threading
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -12,7 +14,14 @@ from app.projects.njt.schedule import EASTERN, TERMINALS
 
 TOKEN_URL = "https://raildata.njtransit.com/api/TrainData/getToken"
 SCHEDULE_URL = "https://raildata.njtransit.com/api/TrainData/getTrainSchedule"
+VEHICLE_URL = "https://raildata.njtransit.com/api/TrainData/getVehicleData"
+STOPS_URL = "https://raildata.njtransit.com/api/TrainData/getTrainStopList"
 TOKEN_LIFE = timedelta(hours=12)
+VEHICLE_CACHE = timedelta(seconds=30)
+TRAIN_ID = re.compile(r"^[A-Z0-9]{1,8}$")
+
+_vehicle_lock = threading.Lock()
+_vehicles = {"fetched": None, "by_id": None}
 
 CHATHAM_CODE = "CM"
 CHATHAM_NAME = "Chatham"
@@ -246,6 +255,82 @@ def get_token(now, username, password, path):
         return token
 
 
+def train_key(value):
+    return (value or "").strip().upper()
+
+
+def _coord(value):
+    try:
+        number = float(str(value).strip())
+    except (TypeError, ValueError):
+        return None
+    if number == 0:
+        return None
+    return number
+
+
+def vehicles_from_payload(payload):
+    """Map train ID to the latest position. Trains here moved in the last five minutes."""
+    if isinstance(payload, dict) and payload.get("errorMessage"):
+        raise LiveError(str(payload["errorMessage"]))
+    if isinstance(payload, list):
+        rows = payload
+    elif isinstance(payload, dict):
+        rows = payload.get("TRAINS") or payload.get("ITEMS") or []
+    else:
+        rows = []
+    by_id = {}
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        key = train_key(row.get("ID") or row.get("TRAIN_ID"))
+        if not key:
+            continue
+        by_id[key] = {
+            "train": key,
+            "line": (row.get("TRAIN_LINE") or row.get("LINE") or "").strip(),
+            "direction": (row.get("DIRECTION") or "").strip(),
+            "next_stop": (row.get("NEXT_STOP") or "").strip(),
+            "late": late_label(row.get("SEC_LATE")),
+            "updated": clock_from_api(row.get("LAST_MODIFIED")),
+            "lat": _coord(row.get("LATITUDE") or row.get("GPSLATITUDE")),
+            "lon": _coord(row.get("LONGITUDE") or row.get("GPSLONGITUDE")),
+        }
+    return by_id
+
+
+def stops_from_payload(payload):
+    """One train's stops, in order, with which ones it has already left."""
+    if not isinstance(payload, dict):
+        raise LiveError("That train is not in the live schedule.")
+    if payload.get("errorMessage"):
+        raise LiveError(str(payload["errorMessage"]))
+    stops = []
+    marked_next = False
+    for stop in payload.get("STOPS") or []:
+        if not isinstance(stop, dict):
+            continue
+        departed = (stop.get("DEPARTED") or "").strip().upper() == "YES"
+        upcoming = not departed and not marked_next
+        if upcoming:
+            marked_next = True
+        stops.append(
+            {
+                "name": (stop.get("STATIONNAME") or "").strip(),
+                "scheduled": clock_from_api(stop.get("DEP_TIME")),
+                "estimated": clock_from_api(stop.get("TIME")),
+                "departed": departed,
+                "upcoming": upcoming,
+                "status": (stop.get("STOP_STATUS") or "").strip(),
+            }
+        )
+    return {
+        "train": train_key(payload.get("TRAIN_ID")),
+        "destination": (payload.get("DESTINATION") or "").strip(),
+        "stops": stops,
+    }
+
+
 def drop_token(path):
     try:
         path.unlink()
@@ -253,33 +338,88 @@ def drop_token(path):
         pass
 
 
-def live_board(now=None, username=None, password=None, terminal="nyp"):
-    when = now or datetime.now(EASTERN)
-    if when.tzinfo is None:
-        when = when.replace(tzinfo=EASTERN)
+def _credentials(username, password):
     user = username if username is not None else _setting("NJT_USERNAME")
-    password = password if password is not None else _setting("NJT_PASSWORD")
-    if not user or not password:
+    secret = password if password is not None else _setting("NJT_PASSWORD")
+    if not user or not secret:
         raise LiveError("NJ Transit login is not configured.")
+    return user, secret
 
-    direction = live_direction(when)
-    if terminal not in TERMINALS:
-        terminal = "nyp"
-    origin_code, _dest_code, _origin_name, _dest_name = direction_stations(direction, terminal)
+
+def _authorized_post(url, fields, now, username=None, password=None):
+    """POST with the shared token. Mint a new one once if this token is rejected."""
+    user, secret = _credentials(username, password)
     path = _token_file()
-    token = get_token(when, user, password, path)
+    token = get_token(now, user, secret, path)
+
+    def once(current):
+        posted = dict(fields)
+        posted["token"] = current
+        return _post(url, posted)
+
     try:
-        payload = _post(SCHEDULE_URL, {"token": token, "station": origin_code})
+        payload = once(token)
     except LiveError as exc:
         if "token" not in str(exc).lower():
             raise
         drop_token(path)
-        token = get_token(when, user, password, path)
-        payload = _post(SCHEDULE_URL, {"token": token, "station": origin_code})
+        payload = once(get_token(now, user, secret, path))
     if isinstance(payload, dict) and "invalid token" in str(payload.get("errorMessage", "")).lower():
         drop_token(path)
-        token = get_token(when, user, password, path)
-        payload = _post(SCHEDULE_URL, {"token": token, "station": origin_code})
+        payload = once(get_token(now, user, secret, path))
+    return payload
+
+
+def vehicle_positions(now=None, username=None, password=None):
+    """Trains that have moved in the last five minutes, reused for 30 seconds."""
+    when = now or datetime.now(EASTERN)
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=EASTERN)
+    with _vehicle_lock:
+        fetched = _vehicles["fetched"]
+        cached = _vehicles["by_id"]
+        if fetched is not None and cached is not None and when - fetched < VEHICLE_CACHE:
+            return cached
+    payload = _authorized_post(VEHICLE_URL, {}, when, username, password)
+    by_id = vehicles_from_payload(payload)
+    with _vehicle_lock:
+        _vehicles["fetched"] = when
+        _vehicles["by_id"] = by_id
+    return by_id
+
+
+def clear_vehicle_cache():
+    with _vehicle_lock:
+        _vehicles["fetched"] = None
+        _vehicles["by_id"] = None
+
+
+def train_detail(train_id, now=None, username=None, password=None):
+    """Position, if the train is moving, and its live stop list."""
+    key = train_key(train_id)
+    if not TRAIN_ID.match(key):
+        raise LiveError("That train number is not valid.")
+    when = now or datetime.now(EASTERN)
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=EASTERN)
+    position = vehicle_positions(when, username, password).get(key)
+    schedule = stops_from_payload(
+        _authorized_post(STOPS_URL, {"train": key}, when, username, password)
+    )
+    return {"train": key, "position": position, "schedule": schedule}
+
+
+def live_board(now=None, username=None, password=None, terminal="nyp"):
+    when = now or datetime.now(EASTERN)
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=EASTERN)
+    direction = live_direction(when)
+    if terminal not in TERMINALS:
+        terminal = "nyp"
+    origin_code, _dest_code, _origin_name, _dest_name = direction_stations(direction, terminal)
+    payload = _authorized_post(
+        SCHEDULE_URL, {"station": origin_code}, when, username, password
+    )
     return board_from_payload(payload, direction, terminal)
 
 

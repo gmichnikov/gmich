@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}Train {{ train_id }}{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('njt.static', filename='njt.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="njt-page">
+    <header class="njt-header">
+        <a class="njt-back" href="{{ url_for('njt.index', dest=terminal.id) }}">Back</a>
+        <h1 class="njt-title">Train {{ train_id }}</h1>
+    </header>
+
+    {% if error %}
+    <p class="njt-error">{{ error }}</p>
+    {% elif detail %}
+    <section class="njt-panel njt-detail">
+        {% if detail.position %}
+        <p class="njt-live-which">
+            {% if detail.position.line %}{{ detail.position.line }}{% endif %}
+            {% if detail.position.direction %} · {{ detail.position.direction }}{% endif %}
+        </p>
+        {% if detail.position.next_stop %}
+        <p class="njt-where">Next stop {{ detail.position.next_stop }}{% if detail.position.late %} · {{ detail.position.late }}{% endif %}</p>
+        {% elif detail.position.late %}
+        <p class="njt-where">{{ detail.position.late }}</p>
+        {% endif %}
+        {% if detail.position.lat and detail.position.lon %}
+        <iframe class="njt-map" title="Where train {{ train_id }} is" src="https://www.openstreetmap.org/export/embed.html?bbox={{ detail.position.lon - 0.04 }},{{ detail.position.lat - 0.03 }},{{ detail.position.lon + 0.04 }},{{ detail.position.lat + 0.03 }}&amp;layer=mapnik&amp;marker={{ detail.position.lat }},{{ detail.position.lon }}"></iframe>
+        <p class="njt-map-link"><a href="https://www.openstreetmap.org/?mlat={{ detail.position.lat }}&amp;mlon={{ detail.position.lon }}#map=14/{{ detail.position.lat }}/{{ detail.position.lon }}">Open the map</a></p>
+        {% else %}
+        <p class="njt-empty">This train is moving, but it did not send a location.</p>
+        {% endif %}
+        {% else %}
+        <p class="njt-empty">This train is not reporting a position right now.</p>
+        {% endif %}
+
+        {% if detail.schedule.destination %}
+        <h2 class="njt-heading">To {{ detail.schedule.destination }}</h2>
+        {% else %}
+        <h2 class="njt-heading">Stops</h2>
+        {% endif %}
+        {% if detail.schedule.stops %}
+        <ol class="njt-stops">
+            {% for stop in detail.schedule.stops %}
+            <li class="njt-stop{% if stop.departed %} njt-stop-departed{% elif stop.upcoming %} njt-stop-next{% endif %}">
+                <span class="njt-stop-name">{{ stop.name }}</span>
+                <span class="njt-meta">
+                    {% if stop.scheduled %}{{ stop.scheduled }}{% endif %}
+                    {% if stop.estimated and stop.estimated != stop.scheduled %} · est {{ stop.estimated }}{% endif %}
+                    {% if stop.departed %} · Left{% elif stop.status %} · {{ stop.status }}{% endif %}
+                </span>
+            </li>
+            {% endfor %}
+        </ol>
+        {% else %}
+        <p class="njt-empty">No stops came back for this train.</p>
+        {% endif %}
+    </section>
+    {% endif %}
+</div>
+{% endblock %}

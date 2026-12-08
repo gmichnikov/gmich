@@ -11,6 +11,8 @@ from app.projects.njt.live import (
     get_token,
     late_label,
     live_direction,
+    stops_from_payload,
+    vehicles_from_payload,
 )
 from app.projects.njt.schedule import EASTERN
 
@@ -86,5 +88,52 @@ class LiveDirectionTest(unittest.TestCase):
             self.assertEqual(second, "abc")
             self.assertEqual(post.call_count, 1)
             saved = json.loads(path.read_text())
-            self.assertEqual(saved["token"], "abc")
-            self.assertEqual(now.tzinfo, ZoneInfo("America/New_York"))
+        self.assertEqual(saved["token"], "abc")
+        self.assertEqual(now.tzinfo, ZoneInfo("America/New_York"))
+
+    def test_vehicle_ids_and_stop_progress(self):
+        positions = vehicles_from_payload(
+            [
+                {
+                    "ID": "6679",
+                    "TRAIN_LINE": "Morristown Line",
+                    "DIRECTION": "Westbound",
+                    "NEXT_STOP": "Madison",
+                    "SEC_LATE": "120",
+                    "LATITUDE": "40.74",
+                    "LONGITUDE": "-74.38",
+                },
+                {"ID": "", "LATITUDE": "0", "LONGITUDE": "0"},
+            ]
+        )
+        self.assertEqual(set(positions), {"6679"})
+        self.assertEqual(positions["6679"]["next_stop"], "Madison")
+        self.assertEqual(positions["6679"]["late"], "2 min late")
+        self.assertEqual(positions["6679"]["lat"], 40.74)
+
+        schedule = stops_from_payload(
+            {
+                "TRAIN_ID": "6679",
+                "DESTINATION": "Dover",
+                "STOPS": [
+                    {
+                        "STATIONNAME": "New York Penn Station",
+                        "DEP_TIME": "07-Dec-2026 11:00:00 PM",
+                        "TIME": "07-Dec-2026 11:05:00 PM",
+                        "DEPARTED": "YES",
+                        "STOP_STATUS": "Delayed",
+                    },
+                    {
+                        "STATIONNAME": "Chatham",
+                        "DEP_TIME": "07-Dec-2026 11:40:00 PM",
+                        "TIME": "07-Dec-2026 11:40:00 PM",
+                        "DEPARTED": "NO",
+                        "STOP_STATUS": "OnTime",
+                    },
+                ],
+            }
+        )
+        self.assertEqual(schedule["destination"], "Dover")
+        self.assertTrue(schedule["stops"][0]["departed"])
+        self.assertTrue(schedule["stops"][1]["upcoming"])
+        self.assertFalse(schedule["stops"][1]["departed"])

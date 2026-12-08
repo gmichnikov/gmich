@@ -37,10 +37,11 @@ class NjtPageTest(unittest.TestCase):
         self.app = _create_test_app()
         self.client = self.app.test_client()
 
+    @patch("app.projects.njt.routes.vehicle_positions", return_value={"2001": {"train": "2001"}})
     @patch("app.projects.njt.routes.log_project_visit")
     @patch("app.projects.njt.routes.live_board")
     @patch("app.projects.njt.routes.commute_day")
-    def test_page_shows_both_lists_without_login(self, commute_day, live_board, _log):
+    def test_page_shows_both_lists_without_login(self, commute_day, live_board, _log, _vehicles):
         commute_day.return_value = {
             "morning": [
                 {
@@ -91,7 +92,8 @@ class NjtPageTest(unittest.TestCase):
         self.assertIn("Leave New York, 3:00–9:00 PM", body)
         self.assertIn("46 min", body)
         self.assertIn("Train 1001", body)
-        self.assertIn("Train 2001", body)
+        self.assertNotIn("/njt/train/1001", body)
+        self.assertIn('href="/njt/train/2001?dest=nyp"', body)
         self.assertIn("Train 6680", body)
         self.assertIn("55 min", body)
         self.assertIn("Left", body)
@@ -106,3 +108,51 @@ class NjtPageTest(unittest.TestCase):
         self.assertIn("Chatham toward Hoboken", hoboken_body)
         commute_day.assert_called_with(now=commute_day.call_args.kwargs["now"], terminal="hoboken")
         live_board.assert_called_with(commute_day.call_args.kwargs["now"], terminal="hoboken")
+
+    @patch("app.projects.njt.routes.log_project_visit")
+    @patch("app.projects.njt.routes.train_detail")
+    def test_train_page_shows_position_and_stops(self, train_detail, _log):
+        train_detail.return_value = {
+            "train": "6679",
+            "position": {
+                "train": "6679",
+                "line": "Morristown Line",
+                "direction": "Westbound",
+                "next_stop": "Madison",
+                "late": "2 min late",
+                "updated": "",
+                "lat": 40.74,
+                "lon": -74.38,
+            },
+            "schedule": {
+                "train": "6679",
+                "destination": "Dover",
+                "stops": [
+                    {
+                        "name": "Chatham",
+                        "scheduled": "11:40 PM",
+                        "estimated": "11:40 PM",
+                        "departed": True,
+                        "upcoming": False,
+                        "status": "",
+                    },
+                    {
+                        "name": "Madison",
+                        "scheduled": "11:45 PM",
+                        "estimated": "11:47 PM",
+                        "departed": False,
+                        "upcoming": True,
+                        "status": "OnTime",
+                    },
+                ],
+            },
+        }
+        response = self.client.get("/njt/train/6679?dest=hoboken")
+        self.assertEqual(response.status_code, 200)
+        body = response.get_data(as_text=True)
+        self.assertIn("Next stop Madison", body)
+        self.assertIn("2 min late", body)
+        self.assertIn("openstreetmap.org", body)
+        self.assertIn("To Dover", body)
+        self.assertIn("Madison", body)
+        self.assertIn('href="/njt/?dest=hoboken"', body)
