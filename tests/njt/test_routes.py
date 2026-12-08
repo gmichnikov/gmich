@@ -48,6 +48,7 @@ class NjtPageTest(unittest.TestCase):
                     "depart": "7:17 AM",
                     "arrive": "8:03 AM",
                     "depart_minutes": 437,
+                    "minutes": 46,
                     "departed": True,
                 }
             ],
@@ -57,6 +58,7 @@ class NjtPageTest(unittest.TestCase):
                     "depart": "3:26 PM",
                     "arrive": "4:08 PM",
                     "depart_minutes": 926,
+                    "minutes": 42,
                     "departed": True,
                 }
             ],
@@ -74,6 +76,7 @@ class NjtPageTest(unittest.TestCase):
                     "track": "1",
                     "line": "Morristown Line",
                     "status": "in 4 Min",
+                    "minutes": 55,
                     "late": "",
                     "note": "",
                 }
@@ -84,10 +87,22 @@ class NjtPageTest(unittest.TestCase):
         response = self.client.get("/njt/")
         self.assertEqual(response.status_code, 200)
         body = response.get_data(as_text=True)
-        self.assertIn("Leave Chatham, 7:00–10:00 AM", body)
+        self.assertIn("Leave Chatham, 6:00–10:00 AM", body)
         self.assertIn("Leave New York, 3:00–9:00 PM", body)
+        self.assertIn("46 min", body)
         self.assertIn("Train 1001", body)
         self.assertIn("Train 2001", body)
         self.assertIn("Train 6680", body)
+        self.assertIn("55 min", body)
         self.assertIn("Left", body)
         self.assertIn("Chatham → New York Penn Station", body)
+        self.assertIn('href="/njt/?dest=hoboken"', body)
+
+        hoboken = self.client.get("/njt/?dest=hoboken")
+        self.assertEqual(hoboken.status_code, 200)
+        hoboken_body = hoboken.get_data(as_text=True)
+        self.assertIn("To Hoboken", hoboken_body)
+        self.assertIn("Leave Hoboken, 3:00–9:00 PM", hoboken_body)
+        self.assertIn("Chatham toward Hoboken", hoboken_body)
+        commute_day.assert_called_with(now=commute_day.call_args.kwargs["now"], terminal="hoboken")
+        live_board.assert_called_with(commute_day.call_args.kwargs["now"], terminal="hoboken")

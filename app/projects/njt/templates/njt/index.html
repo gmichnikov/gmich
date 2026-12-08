@@ -10,8 +10,11 @@
 <div class="njt-page">
     <header class="njt-header">
         <h1 class="njt-title">NJT</h1>
+        <nav class="njt-toggle" aria-label="Other end of the trip">
+            <a class="njt-toggle-option{% if terminal.id == 'nyp' %} njt-toggle-on{% endif %}" href="{{ url_for('njt.index') }}" {% if terminal.id == 'nyp' %}aria-current="page"{% endif %}>NYP</a>
+            <a class="njt-toggle-option{% if terminal.id == 'hoboken' %} njt-toggle-on{% endif %}" href="{{ url_for('njt.index', dest='hoboken') }}" {% if terminal.id == 'hoboken' %}aria-current="page"{% endif %}>Hoboken</a>
+        </nav>
         <p class="njt-date">{{ today_label }}</p>
-        <p class="njt-intro">Chatham and New York Penn Station. Scheduled times are the published timetable for today. The list at the bottom is the live board.</p>
     </header>
 
     {% if schedule_error %}
@@ -20,8 +23,8 @@
 
     <div class="njt-grid">
         <section class="njt-panel" aria-labelledby="njt-morning-heading">
-            <h2 id="njt-morning-heading" class="njt-heading">To New York</h2>
-            <p class="njt-window">Leave Chatham, 7:00–10:00 AM</p>
+            <h2 id="njt-morning-heading" class="njt-heading">To {{ terminal.heading }}</h2>
+            <p class="njt-window">Leave Chatham, 6:00–10:00 AM</p>
             {% if morning %}
             <ol class="njt-trains">
                 {% for train in morning %}
@@ -30,6 +33,7 @@
                         <span class="njt-clock">{{ train.depart }}</span>
                         <span class="njt-arrow" aria-hidden="true">→</span>
                         <span class="njt-clock njt-clock-arrive">{{ train.arrive }}</span>
+                        {% if train.minutes %}<span class="njt-duration">{{ train.minutes }} min</span>{% endif %}
                     </span>
                     <span class="njt-meta">
                         {% if train.train %}Train {{ train.train }}{% endif %}
@@ -45,7 +49,7 @@
 
         <section class="njt-panel" aria-labelledby="njt-evening-heading">
             <h2 id="njt-evening-heading" class="njt-heading">To Chatham</h2>
-            <p class="njt-window">Leave New York, 3:00–9:00 PM</p>
+            <p class="njt-window">Leave {{ terminal.leave_from }}, 3:00–9:00 PM</p>
             {% if evening %}
             <ol class="njt-trains">
                 {% for train in evening %}
@@ -54,6 +58,7 @@
                         <span class="njt-clock">{{ train.depart }}</span>
                         <span class="njt-arrow" aria-hidden="true">→</span>
                         <span class="njt-clock njt-clock-arrive">{{ train.arrive }}</span>
+                        {% if train.minutes %}<span class="njt-duration">{{ train.minutes }} min</span>{% endif %}
                     </span>
                     <span class="njt-meta">
                         {% if train.train %}Train {{ train.train }}{% endif %}
@@ -70,7 +75,7 @@
 
     <section class="njt-panel njt-live" aria-labelledby="njt-live-heading">
         <h2 id="njt-live-heading" class="njt-heading">Coming up</h2>
-        <p class="njt-window">From 10:00 AM to 10:00 PM this is New York toward Chatham. At other times it is Chatham toward New York.</p>
+        <p class="njt-window">From 10:00 AM to 10:00 PM this is {{ terminal.leave_from }} toward Chatham. At other times it is Chatham toward {{ terminal.heading }}.</p>
         {% if live_error %}
         <p class="njt-error">{{ live_error }}</p>
         {% elif live %}
@@ -91,6 +96,7 @@
                     {% if train.arrive %}
                     <span class="njt-arrow" aria-hidden="true">→</span>
                     <span class="njt-clock njt-clock-arrive">{{ train.arrive }}</span>
+                    {% if train.minutes %}<span class="njt-duration">{{ train.minutes }} min</span>{% endif %}
                     {% endif %}
                 </span>
                 <span class="njt-meta">

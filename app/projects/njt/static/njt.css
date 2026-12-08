@@ -14,18 +14,34 @@
 .njt-title {
   font-size: 2rem;
   line-height: 1.1;
-  margin: 0 0 4px;
+  margin: 0 0 10px;
+}
+
+.njt-toggle {
+  display: inline-flex;
+  gap: 4px;
+  margin: 0 0 12px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.njt-toggle-option {
+  color: #fff;
+  text-decoration: none;
+  padding: 6px 16px;
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+.njt-toggle-on {
+  background: #fff;
+  color: #1c2430;
 }
 
 .njt-date {
   margin: 0 0 8px;
   font-size: 1.05rem;
-}
-
-.njt-intro {
-  margin: 0;
-  max-width: 40rem;
-  color: rgba(255, 255, 255, 0.92);
 }
 
 .njt-grid {
@@ -98,6 +114,12 @@
 .njt-clock-arrive {
   font-weight: 500;
   color: #3d4d5c;
+}
+
+.njt-duration {
+  color: #5c6b7a;
+  font-size: 0.9rem;
+  font-weight: 500;
 }
 
 .njt-arrow {

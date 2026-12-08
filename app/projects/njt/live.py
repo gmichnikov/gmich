@@ -8,16 +8,14 @@ from pathlib import Path
 import requests
 from flask import current_app
 
-from app.projects.njt.schedule import EASTERN
+from app.projects.njt.schedule import EASTERN, TERMINALS
 
 TOKEN_URL = "https://raildata.njtransit.com/api/TrainData/getToken"
 SCHEDULE_URL = "https://raildata.njtransit.com/api/TrainData/getTrainSchedule"
 TOKEN_LIFE = timedelta(hours=12)
 
 CHATHAM_CODE = "CM"
-NY_CODE = "NY"
 CHATHAM_NAME = "Chatham"
-NY_NAME = "New York Penn Station"
 
 # 10:00 inclusive through 9:59 PM: homeward. Otherwise toward New York.
 LIVE_TO_CHATHAM_START = 10 * 60
@@ -29,17 +27,18 @@ class LiveError(Exception):
 
 
 def live_direction(now):
-    """'to_chatham' from 10:00 AM until 10:00 PM Eastern. Otherwise 'to_ny'."""
+    """'to_chatham' from 10:00 AM until 10:00 PM Eastern. Otherwise toward the terminal."""
     minutes = now.hour * 60 + now.minute
     if LIVE_TO_CHATHAM_START <= minutes < LIVE_TO_CHATHAM_END:
         return "to_chatham"
-    return "to_ny"
+    return "to_terminal"
 
 
-def direction_stations(direction):
+def direction_stations(direction, terminal="nyp"):
+    far = TERMINALS[terminal]
     if direction == "to_chatham":
-        return NY_CODE, CHATHAM_CODE, NY_NAME, CHATHAM_NAME
-    return CHATHAM_CODE, NY_CODE, CHATHAM_NAME, NY_NAME
+        return far["live_code"], CHATHAM_CODE, far["live_name"], CHATHAM_NAME
+    return CHATHAM_CODE, far["live_code"], CHATHAM_NAME, far["live_name"]
 
 
 def clock_from_api(value):
@@ -108,17 +107,41 @@ def _reaches(item, origin_code, dest_code):
     return codes.index(origin_code) < codes.index(dest_code)
 
 
-def _arrival(item, dest_code):
+def _stop_clock(item, dest_code):
     for stop in item.get("STOPS") or []:
         if (stop.get("STATION_2CHAR") or "").upper() == dest_code:
-            return clock_from_api(stop.get("TIME") or stop.get("DEP_TIME"))
+            return (stop.get("TIME") or stop.get("DEP_TIME") or "").strip()
     return ""
 
 
+def _api_minutes(value):
+    for fmt in ("%d-%b-%Y %I:%M:%S %p", "%m/%d/%Y %I:%M:%S %p"):
+        try:
+            parsed = datetime.strptime(value.strip(), fmt)
+        except ValueError:
+            continue
+        return parsed.hour * 60 + parsed.minute
+    raise ValueError(value)
+
+
+def _ride_minutes(depart_raw, arrive_raw):
+    try:
+        span = _api_minutes(arrive_raw) - _api_minutes(depart_raw)
+    except ValueError:
+        return None
+    if span < 0:
+        span += 24 * 60
+    return span
+
+
 def _row(item, dest_code=None):
+    arrive_raw = _stop_clock(item, dest_code) if dest_code else ""
+    depart_raw = item.get("SCHED_DEP_DATE") or ""
+    minutes = _ride_minutes(depart_raw, arrive_raw) if arrive_raw else None
     return {
-        "depart": clock_from_api(item.get("SCHED_DEP_DATE")),
-        "arrive": _arrival(item, dest_code) if dest_code else "",
+        "depart": clock_from_api(depart_raw),
+        "arrive": clock_from_api(arrive_raw) if arrive_raw else "",
+        "minutes": minutes,
         "train": (item.get("TRAIN_ID") or "").strip(),
         "destination": (item.get("DESTINATION") or "").strip(),
         "track": (item.get("TRACK") or "").strip(),
@@ -129,8 +152,8 @@ def _row(item, dest_code=None):
     }
 
 
-def board_from_payload(payload, direction):
-    origin_code, dest_code, origin_name, dest_name = direction_stations(direction)
+def board_from_payload(payload, direction, terminal="nyp"):
+    origin_code, dest_code, origin_name, dest_name = direction_stations(direction, terminal)
     matching = []
     others = []
     for item in _items(payload):
@@ -230,7 +253,7 @@ def drop_token(path):
         pass
 
 
-def live_board(now=None, username=None, password=None):
+def live_board(now=None, username=None, password=None, terminal="nyp"):
     when = now or datetime.now(EASTERN)
     if when.tzinfo is None:
         when = when.replace(tzinfo=EASTERN)
@@ -240,7 +263,9 @@ def live_board(now=None, username=None, password=None):
         raise LiveError("NJ Transit login is not configured.")
 
     direction = live_direction(when)
-    origin_code, _dest_code, _origin_name, _dest_name = direction_stations(direction)
+    if terminal not in TERMINALS:
+        terminal = "nyp"
+    origin_code, _dest_code, _origin_name, _dest_name = direction_stations(direction, terminal)
     path = _token_file()
     token = get_token(when, user, password, path)
     try:
@@ -255,7 +280,7 @@ def live_board(now=None, username=None, password=None):
         drop_token(path)
         token = get_token(when, user, password, path)
         payload = _post(SCHEDULE_URL, {"token": token, "station": origin_code})
-    return board_from_payload(payload, direction)
+    return board_from_payload(payload, direction, terminal)
 
 
 def _setting(name):

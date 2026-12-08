@@ -37,8 +37,8 @@ class LiveDirectionTest(unittest.TestCase):
     def test_homeward_from_10am_until_10pm(self):
         self.assertEqual(live_direction(datetime(2026, 12, 7, 10, 0)), "to_chatham")
         self.assertEqual(live_direction(datetime(2026, 12, 7, 21, 59)), "to_chatham")
-        self.assertEqual(live_direction(datetime(2026, 12, 7, 9, 59)), "to_ny")
-        self.assertEqual(live_direction(datetime(2026, 12, 7, 22, 0)), "to_ny")
+        self.assertEqual(live_direction(datetime(2026, 12, 7, 9, 59)), "to_terminal")
+        self.assertEqual(live_direction(datetime(2026, 12, 7, 22, 0)), "to_terminal")
 
     def test_keeps_trains_that_stop_at_the_other_end(self):
         payload = {
@@ -63,10 +63,12 @@ class LiveDirectionTest(unittest.TestCase):
                 ),
             ],
         }
-        board = board_from_payload(payload, "to_ny")
+        board = board_from_payload(payload, "to_terminal", "nyp")
         self.assertEqual(board["origin_name"], "Chatham")
+        self.assertEqual(board["dest_name"], "New York Penn Station")
         self.assertEqual([row["train"] for row in board["trains"]], ["6680"])
         self.assertEqual(board["trains"][0]["arrive"], "12:15 AM")
+        self.assertEqual(board["trains"][0]["minutes"], 64)
         self.assertEqual(board["trains"][0]["late"], "2 min late")
         self.assertEqual([row["train"] for row in board["others"]], ["6677"])
         self.assertEqual(board["messages"], ["Portal Bridge delays."])

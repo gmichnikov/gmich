@@ -32,14 +32,21 @@ FEED_FILES = {
     ),
     "trips.txt": (
         "route_id,service_id,trip_id,trip_headsign,block_id\n"
+        "7,1,9,NEW YORK,1000\n"
         "7,1,10,NEW YORK,1001\n"
         "7,1,11,NEW YORK,1002\n"
         "7,1,12,DOVER,2001\n"
         "7,1,13,HOBOKEN,3001\n"
+        "7,1,16,CHATHAM,4001\n"
         "7,2,14,NEW YORK,1003\n"
+        "7,1,15,NEW YORK,1009\n"
     ),
     "stop_times.txt": (
         "trip_id,arrival_time,departure_time,stop_id,stop_sequence\n"
+        "9,06:40:00,05:50:00,27,1\n"
+        "9,06:40:00,06:40:00,105,2\n"
+        "15,06:50:00,06:05:00,27,1\n"
+        "15,06:50:00,06:50:00,105,2\n"
         "10,08:03:00,07:17:00,27,1\n"
         "10,08:03:00,08:03:00,105,2\n"
         "11,10:25:00,10:00:00,27,1\n"
@@ -48,6 +55,8 @@ FEED_FILES = {
         "12,16:08:00,16:08:00,27,2\n"
         "13,07:40:00,07:00:00,27,1\n"
         "13,08:10:00,08:10:00,63,2\n"
+        "16,17:10:00,16:00:00,63,1\n"
+        "16,17:10:00,17:10:00,27,2\n"
         "14,08:20:00,07:30:00,27,1\n"
         "14,09:10:00,09:10:00,105,2\n"
     ),
@@ -93,16 +102,29 @@ class ScheduleTest(unittest.TestCase):
 
     def test_windows_keep_one_seat_rides_only(self):
         feed = parse_feed(_zip(FEED_FILES))
-        monday = trains_for(feed, date(2026, 12, 7))
+        monday = trains_for(feed, date(2026, 12, 7), "nyp")
         self.assertEqual(
-            [(row["train"], row["depart"], row["arrive"]) for row in monday["morning"]],
-            [("1001", "7:17 AM", "8:03 AM"), ("1002", "10:00 AM", "10:25 AM")],
+            [(row["train"], row["depart"], row["arrive"], row["minutes"]) for row in monday["morning"]],
+            [
+                ("1009", "6:05 AM", "6:50 AM", 45),
+                ("1001", "7:17 AM", "8:03 AM", 46),
+                ("1002", "10:00 AM", "10:25 AM", 25),
+            ],
         )
         self.assertEqual(
-            [(row["train"], row["depart"], row["arrive"]) for row in monday["evening"]],
-            [("2001", "3:26 PM", "4:08 PM")],
+            [(row["train"], row["depart"], row["minutes"]) for row in monday["evening"]],
+            [("2001", "3:26 PM", 42)],
         )
-        tuesday = trains_for(feed, date(2026, 12, 8))
+        hoboken = trains_for(feed, date(2026, 12, 7), "hoboken")
+        self.assertEqual(
+            [(row["train"], row["depart"], row["minutes"]) for row in hoboken["morning"]],
+            [("3001", "7:00 AM", 70)],
+        )
+        self.assertEqual(
+            [(row["train"], row["depart"], row["minutes"]) for row in hoboken["evening"]],
+            [("4001", "4:00 PM", 70)],
+        )
+        tuesday = trains_for(feed, date(2026, 12, 8), "nyp")
         self.assertEqual([row["train"] for row in tuesday["morning"]], ["1003"])
         self.assertEqual(tuesday["evening"], [])
 
