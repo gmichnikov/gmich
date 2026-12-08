@@ -1,0 +1,145 @@
+/* NJT timetable. Prefixed so classes do not collide with other projects. */
+
+.njt-page {
+  max-width: 880px;
+  margin: 0 auto;
+  color: #1c2430;
+}
+
+.njt-header {
+  margin-bottom: 20px;
+  color: #fff;
+}
+
+.njt-title {
+  font-size: 2rem;
+  line-height: 1.1;
+  margin: 0 0 4px;
+}
+
+.njt-date {
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+}
+
+.njt-intro {
+  margin: 0;
+  max-width: 40rem;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.njt-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.njt-panel {
+  background: #fff;
+  border-radius: 12px;
+  padding: 18px 18px 8px;
+  box-shadow: 0 8px 24px rgba(28, 36, 48, 0.12);
+}
+
+.njt-live {
+  margin-top: 16px;
+  padding-bottom: 18px;
+}
+
+.njt-heading {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.njt-subhead {
+  margin: 18px 0 8px;
+  font-size: 0.95rem;
+}
+
+.njt-window,
+.njt-live-which {
+  margin: 4px 0 12px;
+  color: #5c6b7a;
+  font-size: 0.92rem;
+}
+
+.njt-trains,
+.njt-others,
+.njt-messages {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.njt-train {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 0;
+  border-top: 1px solid #e6ebf1;
+}
+
+.njt-train-departed {
+  opacity: 0.55;
+}
+
+.njt-when {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.njt-clock {
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  font-size: 1.05rem;
+}
+
+.njt-clock-arrive {
+  font-weight: 500;
+  color: #3d4d5c;
+}
+
+.njt-arrow {
+  color: #8aa;
+}
+
+.njt-meta,
+.njt-note,
+.njt-others,
+.njt-messages {
+  color: #5c6b7a;
+  font-size: 0.9rem;
+}
+
+.njt-left {
+  margin-left: 6px;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.njt-others li,
+.njt-messages li {
+  padding: 6px 0;
+  border-top: 1px solid #e6ebf1;
+}
+
+.njt-empty {
+  margin: 0 0 12px;
+  color: #5c6b7a;
+}
+
+.njt-error {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fff4f2;
+  color: #8a2b22;
+}
+
+@media (max-width: 720px) {
+  .njt-grid {
+    grid-template-columns: 1fr;
+  }
+}

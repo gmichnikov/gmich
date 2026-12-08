@@ -685,6 +685,17 @@ PROJECTS = [
         "order": 35,
     },
     {
+        "id": "njt",
+        "name": "NJT",
+        "description": "Chatham and New York Penn Station trains for today",
+        "url": "/njt",
+        "auth_required": False,
+        "status": "active",
+        "type": "project",
+        "icon": "🚆",
+        "order": 37,
+    },
+    {
         "id": "recipes",
         "name": "Recipes",
         "description": "Kitchen ingredient sheets — public, no login",

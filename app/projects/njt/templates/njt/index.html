@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+
+{% block title %}NJT{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('njt.static', filename='njt.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="njt-page">
+    <header class="njt-header">
+        <h1 class="njt-title">NJT</h1>
+        <p class="njt-date">{{ today_label }}</p>
+        <p class="njt-intro">Chatham and New York Penn Station. Scheduled times are the published timetable for today. The list at the bottom is the live board.</p>
+    </header>
+
+    {% if schedule_error %}
+    <p class="njt-error">{{ schedule_error }}</p>
+    {% endif %}
+
+    <div class="njt-grid">
+        <section class="njt-panel" aria-labelledby="njt-morning-heading">
+            <h2 id="njt-morning-heading" class="njt-heading">To New York</h2>
+            <p class="njt-window">Leave Chatham, 7:00–10:00 AM</p>
+            {% if morning %}
+            <ol class="njt-trains">
+                {% for train in morning %}
+                <li class="njt-train{% if train.departed %} njt-train-departed{% endif %}">
+                    <span class="njt-when">
+                        <span class="njt-clock">{{ train.depart }}</span>
+                        <span class="njt-arrow" aria-hidden="true">→</span>
+                        <span class="njt-clock njt-clock-arrive">{{ train.arrive }}</span>
+                    </span>
+                    <span class="njt-meta">
+                        {% if train.train %}Train {{ train.train }}{% endif %}
+                        {% if train.departed %}<span class="njt-left">Left</span>{% endif %}
+                    </span>
+                </li>
+                {% endfor %}
+            </ol>
+            {% else %}
+            <p class="njt-empty">No trains in this window today.</p>
+            {% endif %}
+        </section>
+
+        <section class="njt-panel" aria-labelledby="njt-evening-heading">
+            <h2 id="njt-evening-heading" class="njt-heading">To Chatham</h2>
+            <p class="njt-window">Leave New York, 3:00–9:00 PM</p>
+            {% if evening %}
+            <ol class="njt-trains">
+                {% for train in evening %}
+                <li class="njt-train{% if train.departed %} njt-train-departed{% endif %}">
+                    <span class="njt-when">
+                        <span class="njt-clock">{{ train.depart }}</span>
+                        <span class="njt-arrow" aria-hidden="true">→</span>
+                        <span class="njt-clock njt-clock-arrive">{{ train.arrive }}</span>
+                    </span>
+                    <span class="njt-meta">
+                        {% if train.train %}Train {{ train.train }}{% endif %}
+                        {% if train.departed %}<span class="njt-left">Left</span>{% endif %}
+                    </span>
+                </li>
+                {% endfor %}
+            </ol>
+            {% else %}
+            <p class="njt-empty">No trains in this window today.</p>
+            {% endif %}
+        </section>
+    </div>
+
+    <section class="njt-panel njt-live" aria-labelledby="njt-live-heading">
+        <h2 id="njt-live-heading" class="njt-heading">Coming up</h2>
+        <p class="njt-window">From 10:00 AM to 10:00 PM this is New York toward Chatham. At other times it is Chatham toward New York.</p>
+        {% if live_error %}
+        <p class="njt-error">{{ live_error }}</p>
+        {% elif live %}
+        <p class="njt-live-which">{{ live.origin_name }} → {{ live.dest_name }}</p>
+        {% if live.messages %}
+        <ul class="njt-messages">
+            {% for message in live.messages %}
+            <li>{{ message }}</li>
+            {% endfor %}
+        </ul>
+        {% endif %}
+        {% if live.trains %}
+        <ol class="njt-trains">
+            {% for train in live.trains %}
+            <li class="njt-train">
+                <span class="njt-when">
+                    <span class="njt-clock">{{ train.depart }}</span>
+                    {% if train.arrive %}
+                    <span class="njt-arrow" aria-hidden="true">→</span>
+                    <span class="njt-clock njt-clock-arrive">{{ train.arrive }}</span>
+                    {% endif %}
+                </span>
+                <span class="njt-meta">
+                    {% if train.train %}Train {{ train.train }}{% endif %}
+                    {% if train.track %} · Track {{ train.track }}{% endif %}
+                    {% if train.line %} · {{ train.line }}{% endif %}
+                    {% if train.status %} · {{ train.status }}{% endif %}
+                    {% if train.late %} · {{ train.late }}{% endif %}
+                </span>
+                {% if train.note %}
+                <span class="njt-note">{{ train.note }}</span>
+                {% endif %}
+            </li>
+            {% endfor %}
+        </ol>
+        {% else %}
+        <p class="njt-empty">No upcoming trains from {{ live.origin_name }} to {{ live.dest_name }}.</p>
+        {% endif %}
+        {% if live.others %}
+        <h3 class="njt-subhead">Other trains leaving {{ live.origin_name }}</h3>
+        <ul class="njt-others">
+            {% for train in live.others %}
+            <li>
+                <span class="njt-clock">{{ train.depart }}</span>
+                {% if train.train %}Train {{ train.train }}{% endif %}
+                {% if train.destination %} to {{ train.destination }}{% endif %}
+                {% if train.status %} · {{ train.status }}{% endif %}
+            </li>
+            {% endfor %}
+        </ul>
+        {% endif %}
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

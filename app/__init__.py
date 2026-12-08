@@ -142,6 +142,7 @@ def create_app():
     from app.projects.soccer_minutes.routes import soccer_minutes_bp
     from app.projects.basketball_minutes.routes import basketball_minutes_bp
     from app.projects.election2026.routes import election2026_bp
+    from app.projects.njt.routes import njt_bp
 
     app.register_blueprint(main_bp)
     app.register_blueprint(agent_api_bp)
@@ -220,6 +221,7 @@ def create_app():
     app.register_blueprint(soccer_minutes_bp)
     app.register_blueprint(basketball_minutes_bp)
     app.register_blueprint(election2026_bp)
+    app.register_blueprint(njt_bp)
 
     # Import models to ensure they're known to Flask-SQLAlchemy
     from app.models import User, LogEntry
