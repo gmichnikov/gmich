@@ -256,7 +256,17 @@ def get_token(now, username, password, path):
 
 
 def train_key(value):
-    return (value or "").strip().upper()
+    """Same train even when the timetable pads 626 as 0626. Letter prefixes stay."""
+    text = (value or "").strip().upper()
+    if text.isdigit():
+        text = text.lstrip("0") or "0"
+    return text
+
+
+def mark_moving(trains, moving_ids):
+    """Flag rows whose train number is in the live position feed."""
+    for train in trains or []:
+        train["live"] = train_key(train.get("train")) in moving_ids
 
 
 def _coord(value):

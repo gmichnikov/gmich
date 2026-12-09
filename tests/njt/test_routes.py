@@ -37,7 +37,7 @@ class NjtPageTest(unittest.TestCase):
         self.app = _create_test_app()
         self.client = self.app.test_client()
 
-    @patch("app.projects.njt.routes.vehicle_positions", return_value={"2001": {"train": "2001"}})
+    @patch("app.projects.njt.routes.vehicle_positions", return_value={"626": {"train": "626"}, "2001": {"train": "2001"}})
     @patch("app.projects.njt.routes.log_project_visit")
     @patch("app.projects.njt.routes.live_board")
     @patch("app.projects.njt.routes.commute_day")
@@ -45,7 +45,7 @@ class NjtPageTest(unittest.TestCase):
         commute_day.return_value = {
             "morning": [
                 {
-                    "train": "1001",
+                    "train": "0626",
                     "depart": "7:17 AM",
                     "arrive": "8:03 AM",
                     "depart_minutes": 437,
@@ -91,9 +91,9 @@ class NjtPageTest(unittest.TestCase):
         self.assertIn("Leave Chatham, 6:00–10:00 AM", body)
         self.assertIn("Leave New York, 3:00–9:00 PM", body)
         self.assertIn("46 min", body)
-        self.assertIn("Train 1001", body)
-        self.assertNotIn("/njt/train/1001", body)
+        self.assertIn('href="/njt/train/0626?dest=nyp"', body)
         self.assertIn('href="/njt/train/2001?dest=nyp"', body)
+        self.assertNotIn("/njt/train/6680", body)
         self.assertIn("Train 6680", body)
         self.assertIn("55 min", body)
         self.assertIn("Left", body)

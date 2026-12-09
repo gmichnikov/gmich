@@ -7,8 +7,8 @@
 {% endblock %}
 
 {% block content %}
-{% macro train_label(number, moving_ids, dest) -%}
-{%- if number and (number|upper) in moving_ids -%}
+{% macro train_label(number, live, dest) -%}
+{%- if number and live -%}
 <a class="njt-live-link" href="{{ url_for('njt.train', train_id=number, dest=dest) }}">Train {{ number }}</a>
 {%- elif number -%}
 Train {{ number }}
@@ -43,7 +43,7 @@ Train {{ number }}
                         {% if train.minutes %}<span class="njt-duration">{{ train.minutes }} min</span>{% endif %}
                     </span>
                     <span class="njt-meta">
-                        {{ train_label(train.train, moving, terminal.id) }}
+                        {{ train_label(train.train, train.live, terminal.id) }}
                         {% if train.departed %}<span class="njt-left">Left</span>{% endif %}
                     </span>
                 </li>
@@ -68,7 +68,7 @@ Train {{ number }}
                         {% if train.minutes %}<span class="njt-duration">{{ train.minutes }} min</span>{% endif %}
                     </span>
                     <span class="njt-meta">
-                        {{ train_label(train.train, moving, terminal.id) }}
+                        {{ train_label(train.train, train.live, terminal.id) }}
                         {% if train.departed %}<span class="njt-left">Left</span>{% endif %}
                     </span>
                 </li>
@@ -107,7 +107,7 @@ Train {{ number }}
                     {% endif %}
                 </span>
                 <span class="njt-meta">
-                    {{ train_label(train.train, moving, terminal.id) }}
+                    {{ train_label(train.train, train.live, terminal.id) }}
                     {% if train.track %} · Track {{ train.track }}{% endif %}
                     {% if train.line %} · {{ train.line }}{% endif %}
                     {% if train.status %} · {{ train.status }}{% endif %}
@@ -128,7 +128,7 @@ Train {{ number }}
             {% for train in live.others %}
             <li>
                 <span class="njt-clock">{{ train.depart }}</span>
-                {{ train_label(train.train, moving, terminal.id) }}
+                {{ train_label(train.train, train.live, terminal.id) }}
                 {% if train.destination %} to {{ train.destination }}{% endif %}
                 {% if train.status %} · {{ train.status }}{% endif %}
             </li>

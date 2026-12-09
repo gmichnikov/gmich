@@ -5,7 +5,13 @@ from datetime import datetime
 
 from flask import Blueprint, render_template, request
 
-from app.projects.njt.live import LiveError, live_board, train_detail, vehicle_positions
+from app.projects.njt.live import (
+    LiveError,
+    live_board,
+    mark_moving,
+    train_detail,
+    vehicle_positions,
+)
 from app.projects.njt.schedule import EASTERN, ScheduleError, commute_day, terminal_for
 from app.utils.logging import log_project_visit
 
@@ -48,6 +54,11 @@ def index():
         moving = set(vehicle_positions(now))
     except LiveError as exc:
         logger.warning("NJT vehicle positions failed: %s", exc)
+    mark_moving(day["morning"], moving)
+    mark_moving(day["evening"], moving)
+    if live:
+        mark_moving(live.get("trains"), moving)
+        mark_moving(live.get("others"), moving)
 
     return render_template(
         "njt/index.html",

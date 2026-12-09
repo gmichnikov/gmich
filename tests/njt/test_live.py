@@ -11,7 +11,9 @@ from app.projects.njt.live import (
     get_token,
     late_label,
     live_direction,
+    mark_moving,
     stops_from_payload,
+    train_key,
     vehicles_from_payload,
 )
 from app.projects.njt.schedule import EASTERN
@@ -107,6 +109,12 @@ class LiveDirectionTest(unittest.TestCase):
             ]
         )
         self.assertEqual(set(positions), {"6679"})
+        self.assertEqual(train_key("0626"), train_key("626"))
+        self.assertEqual(train_key("a126"), "A126")
+        rows = [{"train": "0626"}, {"train": "0608"}]
+        mark_moving(rows, {"626"})
+        self.assertTrue(rows[0]["live"])
+        self.assertFalse(rows[1]["live"])
         self.assertEqual(positions["6679"]["next_stop"], "Madison")
         self.assertEqual(positions["6679"]["late"], "2 min late")
         self.assertEqual(positions["6679"]["lat"], 40.74)
