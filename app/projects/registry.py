@@ -687,7 +687,7 @@ PROJECTS = [
     {
         "id": "njt",
         "name": "NJT",
-        "description": "Chatham trains to New York Penn Station or Hoboken",
+        "description": "Trains to New York Penn Station or Hoboken",
         "url": "/njt",
         "auth_required": False,
         "status": "active",

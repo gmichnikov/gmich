@@ -9,7 +9,7 @@
 {% block content %}
 <div class="njt-page">
     <header class="njt-header">
-        <a class="njt-back" href="{{ url_for('njt.index', dest=terminal.id) }}">Back</a>
+        <a class="njt-back" href="{{ url_for('njt.index', dest=terminal.id, station=none if home.is_default else home.slug) }}">Back</a>
         <h1 class="njt-title">Train {{ train_id }}</h1>
     </header>
 

@@ -39,6 +39,34 @@
   color: #1c2430;
 }
 
+.njt-station {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.njt-station-label {
+  font-weight: 600;
+}
+
+.njt-station-select,
+.njt-station-submit {
+  font: inherit;
+  color: #1c2430;
+  background: #fff;
+  border: 0;
+  border-radius: 999px;
+  padding: 6px 14px;
+  max-width: 100%;
+}
+
+.njt-station-submit {
+  font-weight: 600;
+  cursor: pointer;
+}
+
 .njt-date {
   margin: 0 0 8px;
   font-size: 1.05rem;

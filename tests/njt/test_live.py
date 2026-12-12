@@ -76,6 +76,35 @@ class LiveDirectionTest(unittest.TestCase):
         self.assertEqual(board["trains"][0]["late"], "2 min late")
         self.assertEqual([row["train"] for row in board["others"]], ["6677"])
         self.assertEqual(board["messages"], ["Portal Bridge delays."])
+        summit = board_from_payload(
+            {
+                "ITEMS": [
+                    item(
+                        "1",
+                        "New York",
+                        [
+                            stop("ST", "Summit", "07-Dec-2026 11:20:00 PM"),
+                            stop("NY", "New York Penn Station", "08-Dec-2026 12:15:00 AM"),
+                        ],
+                    ),
+                    item(
+                        "2",
+                        "Dover",
+                        [
+                            stop("CM", "Chatham", "07-Dec-2026 11:11:30 PM"),
+                            stop("DO", "Dover", "07-Dec-2026 11:40:00 PM"),
+                        ],
+                    ),
+                ]
+            },
+            "to_terminal",
+            "nyp",
+            home={"label": "Summit", "code": "ST"},
+        )
+        self.assertEqual(summit["origin_name"], "Summit")
+        self.assertEqual(summit["dest_name"], "New York Penn Station")
+        self.assertEqual([row["train"] for row in summit["trains"]], ["1"])
+        self.assertEqual([row["train"] for row in summit["others"]], ["2"])
         self.assertEqual(late_label("0"), "")
         self.assertEqual(late_label("60"), "1 min late")
 

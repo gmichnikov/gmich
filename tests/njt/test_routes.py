@@ -6,6 +6,8 @@ from flask import Flask
 from flask_login import LoginManager
 from flask_wtf.csrf import CSRFProtect
 
+from app.projects.njt.stations import station_for
+
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 
 
@@ -41,7 +43,12 @@ class NjtPageTest(unittest.TestCase):
     @patch("app.projects.njt.routes.log_project_visit")
     @patch("app.projects.njt.routes.live_board")
     @patch("app.projects.njt.routes.commute_day")
-    def test_page_shows_both_lists_without_login(self, commute_day, live_board, _log, _vehicles):
+    @patch("app.projects.njt.routes.get_feed")
+    def test_page_shows_both_lists_without_login(self, get_feed, commute_day, live_board, _log, _vehicles):
+        get_feed.return_value = {
+            "homes": {"nyp": ["CHATHAM", "SUMMIT"], "hoboken": ["CHATHAM", "GLADSTONE"]},
+        }
+        chatham = station_for(None, get_feed.return_value)
         commute_day.return_value = {
             "morning": [
                 {
@@ -99,6 +106,9 @@ class NjtPageTest(unittest.TestCase):
         self.assertIn("Left", body)
         self.assertIn("Chatham → New York Penn Station", body)
         self.assertIn('href="/njt/?dest=hoboken"', body)
+        self.assertIn("From", body)
+        self.assertIn(">Chatham</option>", body)
+        self.assertIn(">Summit</option>", body)
 
         hoboken = self.client.get("/njt/?dest=hoboken")
         self.assertEqual(hoboken.status_code, 200)
@@ -106,12 +116,29 @@ class NjtPageTest(unittest.TestCase):
         self.assertIn("To Hoboken", hoboken_body)
         self.assertIn("Leave Hoboken, 3:00–9:00 PM", hoboken_body)
         self.assertIn("Chatham toward Hoboken", hoboken_body)
-        commute_day.assert_called_with(now=commute_day.call_args.kwargs["now"], terminal="hoboken")
-        live_board.assert_called_with(commute_day.call_args.kwargs["now"], terminal="hoboken")
+        when = commute_day.call_args.kwargs["now"]
+        commute_day.assert_called_with(now=when, terminal="hoboken", home="CHATHAM", feed=get_feed.return_value)
+        live_board.assert_called_with(when, terminal="hoboken", home=chatham)
+
+        summit = self.client.get("/njt/?station=summit")
+        summit_body = summit.get_data(as_text=True)
+        self.assertIn("Leave Summit, 6:00–10:00 AM", summit_body)
+        self.assertIn("To Summit", summit_body)
+        self.assertIn("toward Summit", summit_body)
+        self.assertIn("station=summit", summit_body)
+        self.assertIn('value="summit" selected', summit_body)
+        commute_day.assert_called_with(
+            now=commute_day.call_args.kwargs["now"],
+            terminal="nyp",
+            home="SUMMIT",
+            feed=get_feed.return_value,
+        )
 
     @patch("app.projects.njt.routes.log_project_visit")
     @patch("app.projects.njt.routes.train_detail")
-    def test_train_page_shows_position_and_stops(self, train_detail, _log):
+    @patch("app.projects.njt.routes.get_feed")
+    def test_train_page_shows_position_and_stops(self, get_feed, train_detail, _log):
+        get_feed.return_value = {"homes": {"nyp": ["CHATHAM", "SUMMIT"], "hoboken": ["CHATHAM"]}}
         train_detail.return_value = {
             "train": "6679",
             "position": {
@@ -156,3 +183,5 @@ class NjtPageTest(unittest.TestCase):
         self.assertIn("To Dover", body)
         self.assertIn("Madison", body)
         self.assertIn('href="/njt/?dest=hoboken"', body)
+        back = self.client.get("/njt/train/6679?dest=hoboken&station=summit")
+        self.assertIn('href="/njt/?dest=hoboken&amp;station=summit"', back.get_data(as_text=True))

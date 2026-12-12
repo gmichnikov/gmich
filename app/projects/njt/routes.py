@@ -12,7 +12,15 @@ from app.projects.njt.live import (
     train_detail,
     vehicle_positions,
 )
-from app.projects.njt.schedule import EASTERN, ScheduleError, commute_day, terminal_for
+from app.projects.njt.schedule import (
+    EASTERN,
+    ScheduleError,
+    commute_day,
+    get_feed,
+    station_choices,
+    terminal_for,
+)
+from app.projects.njt.stations import station_for
 from app.utils.logging import log_project_visit
 
 logger = logging.getLogger(__name__)
@@ -35,16 +43,21 @@ def index():
     terminal = terminal_for(request.args.get("dest"))
     schedule_error = None
     try:
-        day = commute_day(now=now, terminal=terminal["id"])
+        feed = get_feed()
+        home = station_for(request.args.get("station"), feed)
+        stations = station_choices(feed, terminal["id"], home["name"])
+        day = commute_day(now=now, terminal=terminal["id"], home=home["name"], feed=feed)
     except ScheduleError as exc:
         logger.exception("NJT timetable failed")
+        home = station_for(None, None)
+        stations = [home]
         day = {"morning": [], "evening": []}
         schedule_error = str(exc)
 
     live_error = None
     live = None
     try:
-        live = live_board(now, terminal=terminal["id"])
+        live = live_board(now, terminal=terminal["id"], home=home)
     except LiveError as exc:
         logger.warning("NJT live board failed: %s", exc)
         live_error = str(exc)
@@ -64,6 +77,8 @@ def index():
         "njt/index.html",
         today_label=now.strftime("%A, %B %-d"),
         terminal=terminal,
+        home=home,
+        stations=stations,
         morning=day["morning"],
         evening=day["evening"],
         schedule_error=schedule_error,
@@ -78,6 +93,11 @@ def train(train_id):
     """Where one moving train is, and which stops it has already left."""
     log_project_visit("njt", "NJT train")
     terminal = terminal_for(request.args.get("dest"))
+    try:
+        home = station_for(request.args.get("station"), get_feed())
+    except ScheduleError:
+        logger.exception("NJT timetable failed")
+        home = station_for(None, None)
     error = None
     detail = None
     try:
@@ -88,6 +108,7 @@ def train(train_id):
     return render_template(
         "njt/train.html",
         terminal=terminal,
+        home=home,
         train_id=(train_id or "").strip().upper(),
         detail=detail,
         error=error,

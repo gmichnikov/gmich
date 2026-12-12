@@ -36,18 +36,27 @@ class LiveError(Exception):
 
 
 def live_direction(now):
-    """'to_chatham' from 10:00 AM until 10:00 PM Eastern. Otherwise toward the terminal."""
+    """'to_chatham' from 10:00 AM until 10:00 PM Eastern. Otherwise toward the terminal.
+
+    'to_chatham' means toward the chosen home station. That station defaults to Chatham.
+    """
     minutes = now.hour * 60 + now.minute
     if LIVE_TO_CHATHAM_START <= minutes < LIVE_TO_CHATHAM_END:
         return "to_chatham"
     return "to_terminal"
 
 
-def direction_stations(direction, terminal="nyp"):
+def direction_stations(direction, terminal="nyp", home=None):
     far = TERMINALS[terminal]
+    if home:
+        home_code = home.get("code") or ""
+        home_name = home.get("label") or CHATHAM_NAME
+    else:
+        home_code = CHATHAM_CODE
+        home_name = CHATHAM_NAME
     if direction == "to_chatham":
-        return far["live_code"], CHATHAM_CODE, far["live_name"], CHATHAM_NAME
-    return CHATHAM_CODE, far["live_code"], CHATHAM_NAME, far["live_name"]
+        return far["live_code"], home_code, far["live_name"], home_name
+    return home_code, far["live_code"], home_name, far["live_name"]
 
 
 def clock_from_api(value):
@@ -161,8 +170,8 @@ def _row(item, dest_code=None):
     }
 
 
-def board_from_payload(payload, direction, terminal="nyp"):
-    origin_code, dest_code, origin_name, dest_name = direction_stations(direction, terminal)
+def board_from_payload(payload, direction, terminal="nyp", home=None):
+    origin_code, dest_code, origin_name, dest_name = direction_stations(direction, terminal, home)
     matching = []
     others = []
     for item in _items(payload):
@@ -419,18 +428,21 @@ def train_detail(train_id, now=None, username=None, password=None):
     return {"train": key, "position": position, "schedule": schedule}
 
 
-def live_board(now=None, username=None, password=None, terminal="nyp"):
+def live_board(now=None, username=None, password=None, terminal="nyp", home=None):
     when = now or datetime.now(EASTERN)
     if when.tzinfo is None:
         when = when.replace(tzinfo=EASTERN)
     direction = live_direction(when)
     if terminal not in TERMINALS:
         terminal = "nyp"
-    origin_code, _dest_code, _origin_name, _dest_name = direction_stations(direction, terminal)
+    origin_code, dest_code, origin_name, dest_name = direction_stations(direction, terminal, home)
+    if not origin_code or not dest_code:
+        who = dest_name if not dest_code else origin_name
+        raise LiveError(f"Live departures are not available for {who}.")
     payload = _authorized_post(
         SCHEDULE_URL, {"station": origin_code}, when, username, password
     )
-    return board_from_payload(payload, direction, terminal)
+    return board_from_payload(payload, direction, terminal, home)
 
 
 def _setting(name):

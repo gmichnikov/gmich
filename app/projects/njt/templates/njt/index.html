@@ -7,9 +7,10 @@
 {% endblock %}
 
 {% block content %}
-{% macro train_label(number, live, dest) -%}
+{% set station_slug = none if home.is_default else home.slug %}
+{% macro train_label(number, live, dest, station) -%}
 {%- if number and live -%}
-<a class="njt-live-link" href="{{ url_for('njt.train', train_id=number, dest=dest) }}">Train {{ number }}</a>
+<a class="njt-live-link" href="{{ url_for('njt.train', train_id=number, dest=dest, station=station) }}">Train {{ number }}</a>
 {%- elif number -%}
 Train {{ number }}
 {%- endif -%}
@@ -18,9 +19,21 @@ Train {{ number }}
     <header class="njt-header">
         <h1 class="njt-title">NJT</h1>
         <nav class="njt-toggle" aria-label="Other end of the trip">
-            <a class="njt-toggle-option{% if terminal.id == 'nyp' %} njt-toggle-on{% endif %}" href="{{ url_for('njt.index') }}" {% if terminal.id == 'nyp' %}aria-current="page"{% endif %}>NYP</a>
-            <a class="njt-toggle-option{% if terminal.id == 'hoboken' %} njt-toggle-on{% endif %}" href="{{ url_for('njt.index', dest='hoboken') }}" {% if terminal.id == 'hoboken' %}aria-current="page"{% endif %}>Hoboken</a>
+            <a class="njt-toggle-option{% if terminal.id == 'nyp' %} njt-toggle-on{% endif %}" href="{{ url_for('njt.index', station=station_slug) }}" {% if terminal.id == 'nyp' %}aria-current="page"{% endif %}>NYP</a>
+            <a class="njt-toggle-option{% if terminal.id == 'hoboken' %} njt-toggle-on{% endif %}" href="{{ url_for('njt.index', dest='hoboken', station=station_slug) }}" {% if terminal.id == 'hoboken' %}aria-current="page"{% endif %}>Hoboken</a>
         </nav>
+        <form class="njt-station" method="get" action="{{ url_for('njt.index') }}">
+            {% if terminal.id != 'nyp' %}
+            <input type="hidden" name="dest" value="{{ terminal.id }}">
+            {% endif %}
+            <label class="njt-station-label" for="njt-station">From</label>
+            <select id="njt-station" class="njt-station-select" name="station" onchange="this.form.submit()">
+                {% for station in stations %}
+                <option value="{{ station.slug }}" {% if station.name == home.name %}selected{% endif %}>{{ station.label }}</option>
+                {% endfor %}
+            </select>
+            <noscript><button class="njt-station-submit" type="submit">Show</button></noscript>
+        </form>
         <p class="njt-date">{{ today_label }}</p>
     </header>
 
@@ -31,7 +44,7 @@ Train {{ number }}
     <div class="njt-grid">
         <section class="njt-panel" aria-labelledby="njt-morning-heading">
             <h2 id="njt-morning-heading" class="njt-heading">To {{ terminal.heading }}</h2>
-            <p class="njt-window">Leave Chatham, 6:00–10:00 AM</p>
+            <p class="njt-window">Leave {{ home.label }}, 6:00–10:00 AM</p>
             {% if morning %}
             <ol class="njt-trains">
                 {% for train in morning %}
@@ -43,7 +56,7 @@ Train {{ number }}
                         {% if train.minutes %}<span class="njt-duration">{{ train.minutes }} min</span>{% endif %}
                     </span>
                     <span class="njt-meta">
-                        {{ train_label(train.train, train.live, terminal.id) }}
+                        {{ train_label(train.train, train.live, terminal.id, station_slug) }}
                         {% if train.departed %}<span class="njt-left">Left</span>{% endif %}
                     </span>
                 </li>
@@ -55,7 +68,7 @@ Train {{ number }}
         </section>
 
         <section class="njt-panel" aria-labelledby="njt-evening-heading">
-            <h2 id="njt-evening-heading" class="njt-heading">To Chatham</h2>
+            <h2 id="njt-evening-heading" class="njt-heading">To {{ home.label }}</h2>
             <p class="njt-window">Leave {{ terminal.leave_from }}, 3:00–9:00 PM</p>
             {% if evening %}
             <ol class="njt-trains">
@@ -68,7 +81,7 @@ Train {{ number }}
                         {% if train.minutes %}<span class="njt-duration">{{ train.minutes }} min</span>{% endif %}
                     </span>
                     <span class="njt-meta">
-                        {{ train_label(train.train, train.live, terminal.id) }}
+                        {{ train_label(train.train, train.live, terminal.id, station_slug) }}
                         {% if train.departed %}<span class="njt-left">Left</span>{% endif %}
                     </span>
                 </li>
@@ -82,7 +95,7 @@ Train {{ number }}
 
     <section class="njt-panel njt-live" aria-labelledby="njt-live-heading">
         <h2 id="njt-live-heading" class="njt-heading">Coming up</h2>
-        <p class="njt-window">From 10:00 AM to 10:00 PM this is {{ terminal.leave_from }} toward Chatham. At other times it is Chatham toward {{ terminal.heading }}.</p>
+        <p class="njt-window">From 10:00 AM to 10:00 PM this is {{ terminal.leave_from }} toward {{ home.label }}. At other times it is {{ home.label }} toward {{ terminal.heading }}.</p>
         {% if live_error %}
         <p class="njt-error">{{ live_error }}</p>
         {% elif live %}
@@ -107,7 +120,7 @@ Train {{ number }}
                     {% endif %}
                 </span>
                 <span class="njt-meta">
-                    {{ train_label(train.train, train.live, terminal.id) }}
+                    {{ train_label(train.train, train.live, terminal.id, station_slug) }}
                     {% if train.track %} · Track {{ train.track }}{% endif %}
                     {% if train.line %} · {{ train.line }}{% endif %}
                     {% if train.status %} · {{ train.status }}{% endif %}
@@ -128,7 +141,7 @@ Train {{ number }}
             {% for train in live.others %}
             <li>
                 <span class="njt-clock">{{ train.depart }}</span>
-                {{ train_label(train.train, train.live, terminal.id) }}
+                {{ train_label(train.train, train.live, terminal.id, station_slug) }}
                 {% if train.destination %} to {{ train.destination }}{% endif %}
                 {% if train.status %} · {{ train.status }}{% endif %}
             </li>

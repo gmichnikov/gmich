@@ -1,4 +1,4 @@
-"""Today's Chatham ↔ New York Penn timetable from the public rail GTFS zip."""
+"""Today's home station ↔ New York Penn or Hoboken timetable from the public rail GTFS zip."""
 
 import csv
 import io
@@ -127,7 +127,7 @@ def _stop_fields(row):
 
 
 def parse_feed(zip_bytes):
-    """Index trips that stop at Chatham and New York Penn or Hoboken."""
+    """Index trips that reach New York Penn or Hoboken, with every stop on those trips."""
     with zipfile.ZipFile(io.BytesIO(zip_bytes)) as archive:
         stops = _rows(archive, "stops.txt")
         stop_times = _rows(archive, "stop_times.txt")
@@ -135,36 +135,33 @@ def parse_feed(zip_bytes):
         calendar = _rows(archive, "calendar.txt")
         exceptions = _rows(archive, "calendar_dates.txt")
 
-    ids_for = {CHATHAM: set(), NY_PENN: set(), HOBOKEN: set()}
+    name_for_id = {}
     for stop in stops:
         name = (stop.get("stop_name") or "").strip()
-        if name in ids_for:
-            ids_for[name].add(stop["stop_id"])
-    missing = [name for name, ids in ids_for.items() if not ids]
+        if name:
+            name_for_id[stop["stop_id"]] = name
+    missing = [name for name in (CHATHAM, NY_PENN, HOBOKEN) if name not in name_for_id.values()]
     if missing:
         raise ScheduleError("The timetable is missing " + ", ".join(missing) + ".")
 
-    name_for_id = {}
-    for name, ids in ids_for.items():
-        for stop_id in ids:
-            name_for_id[stop_id] = name
-
     by_trip = {}
     for row in stop_times:
-        if row["stop_id"] not in name_for_id:
+        name = name_for_id.get(row["stop_id"])
+        if not name:
             continue
-        by_trip.setdefault(row["trip_id"], []).append(row)
+        by_trip.setdefault(row["trip_id"], []).append((name, _stop_fields(row)))
 
     indexed = []
+    homes = {"nyp": set(), "hoboken": set()}
     for trip in trips:
-        stops_here = by_trip.get(trip["trip_id"])
-        if not stops_here:
+        rows = by_trip.get(trip["trip_id"])
+        if not rows:
             continue
         found = {}
-        for row in stops_here:
-            found.setdefault(name_for_id[row["stop_id"]], _stop_fields(row))
-        if CHATHAM not in found:
-            continue
+        for name, fields in rows:
+            previous = found.get(name)
+            if previous is None or fields["seq"] < previous["seq"]:
+                found[name] = fields
         ends = {}
         if NY_PENN in found:
             ends["nyp"] = found[NY_PENN]
@@ -172,16 +169,25 @@ def parse_feed(zip_bytes):
             ends["hoboken"] = found[HOBOKEN]
         if not ends:
             continue
+        for key, end in ends.items():
+            for name in found:
+                if name != TERMINALS[key]["stop_name"]:
+                    homes[key].add(name)
         indexed.append(
             {
                 "service_id": trip["service_id"],
                 "train": (trip.get("block_id") or "").strip(),
-                "chatham": found[CHATHAM],
+                "stops": found,
                 "ends": ends,
             }
         )
 
-    return {"calendar": calendar, "exceptions": exceptions, "trips": indexed}
+    return {
+        "calendar": calendar,
+        "exceptions": exceptions,
+        "trips": indexed,
+        "homes": {key: sorted(names) for key, names in homes.items()},
+    }
 
 
 def _window_row(train, depart, arrive):
@@ -194,8 +200,8 @@ def _window_row(train, depart, arrive):
     }
 
 
-def trains_for(feed, on_date, terminal="nyp"):
-    """Morning Chatham → terminal, and evening terminal → Chatham, inclusive."""
+def trains_for(feed, on_date, terminal="nyp", home=CHATHAM):
+    """Morning home → terminal, and evening terminal → home, inclusive."""
     running = services_on(feed["calendar"], feed["exceptions"], on_date)
     morning = []
     evening = []
@@ -203,20 +209,32 @@ def trains_for(feed, on_date, terminal="nyp"):
         if trip["service_id"] not in running:
             continue
         end = trip["ends"].get(terminal)
-        if not end:
+        origin = trip["stops"].get(home)
+        if not end or not origin or origin["seq"] == end["seq"]:
             continue
-        chatham = trip["chatham"]
-        if chatham["seq"] < end["seq"]:
-            depart_at = minutes_of(chatham["dep"])
+        if origin["seq"] < end["seq"]:
+            depart_at = minutes_of(origin["dep"])
             if MORNING_START <= depart_at <= MORNING_END:
-                morning.append(_window_row(trip["train"], chatham["dep"], end["arr"]))
-        elif end["seq"] < chatham["seq"]:
+                morning.append(_window_row(trip["train"], origin["dep"], end["arr"]))
+        else:
             depart_at = minutes_of(end["dep"])
             if EVENING_START <= depart_at <= EVENING_END:
-                evening.append(_window_row(trip["train"], end["dep"], chatham["arr"]))
+                evening.append(_window_row(trip["train"], end["dep"], origin["arr"]))
     morning.sort(key=lambda row: (row["depart_minutes"], row["train"]))
     evening.sort(key=lambda row: (row["depart_minutes"], row["train"]))
     return {"morning": morning, "evening": evening}
+
+
+def station_choices(feed, terminal, current_name=None):
+    """Stops that share a train with this terminal. Chatham is always listed."""
+    from app.projects.njt.stations import describe
+
+    names = set((feed.get("homes") or {}).get(terminal) or [])
+    names.add(CHATHAM)
+    if current_name:
+        names.add(current_name)
+    names.discard(TERMINALS[terminal]["stop_name"])
+    return sorted((describe(name) for name in names), key=lambda row: row["label"].lower())
 
 
 def mark_departed(trains, now):
@@ -260,13 +278,13 @@ def clear_feed():
         _feed = None
 
 
-def commute_day(on_date=None, now=None, terminal="nyp"):
+def commute_day(on_date=None, now=None, terminal="nyp", home=CHATHAM, feed=None):
     when = now or datetime.now(EASTERN)
     if on_date is None:
         on_date = when.date() if isinstance(when, datetime) else when
     if not isinstance(on_date, date):
         on_date = when.date()
-    day = trains_for(get_feed(), on_date, terminal)
+    day = trains_for(feed if feed is not None else get_feed(), on_date, terminal, home)
     day["morning"] = mark_departed(day["morning"], when)
     day["evening"] = mark_departed(day["evening"], when)
     return day
