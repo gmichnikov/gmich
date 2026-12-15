@@ -30,6 +30,12 @@ RECIPES = [
         "blurb": "Ingredients · makes 12–15",
         "mark": "🧆",
     },
+    {
+        "name": "Guacamole",
+        "endpoint": "recipes.guacamole",
+        "blurb": "Ingredients · makes about 2 cups",
+        "mark": "🥑",
+    },
 ]
 
 
@@ -59,3 +65,10 @@ def falafel():
     """Falafel ingredient sheet."""
     log_project_visit("recipes", "Falafel")
     return render_template("recipes/falafel.html")
+
+
+@recipes_bp.route("/guacamole")
+def guacamole():
+    """Guacamole ingredient sheet."""
+    log_project_visit("recipes", "Guacamole")
+    return render_template("recipes/guacamole.html")

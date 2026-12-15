@@ -40,3 +40,11 @@ class TestRecipesRoutes(unittest.TestCase):
         self.assertIn(b"Baking powder", response.data)
         self.assertIn(b"All-purpose flour", response.data)
         self.assertIn(b"No buttermilk?", response.data)
+
+    @patch("app.projects.recipes.routes.log_project_visit")
+    def test_guacamole_route(self, mock_log):
+        response = self.client.get("/recipes/guacamole")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Guacamole", response.data)
+        self.assertIn(b"Ripe avocados", response.data)
+        self.assertIn(b"Browning?", response.data)

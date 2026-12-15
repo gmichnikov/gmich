@@ -1,0 +1,33 @@
+{% extends "recipes/base.html" %}
+
+{% block title %}Guacamole{% endblock %}
+
+{% block body_class %}recipes-body recipes-body--sheet{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('recipes.static', filename='recipes/style.css') }}">
+{% endblock %}
+
+{% block content %}
+<main class="recipes-sheet">
+  <header class="recipes-header">
+    <a class="recipes-back" href="{{ url_for('recipes.index') }}">← Recipes</a>
+    <h1 class="recipes-title">Guacamole</h1>
+    <p class="recipes-subtitle">Ingredients — makes about 2 cups</p>
+  </header>
+
+  <div class="recipes-swap">
+    <b>Browning?</b> Press plastic wrap directly onto the surface, or add a thin layer of lime juice on top.
+  </div>
+
+  <ul class="recipes-ingredients">
+    <li><span class="recipes-amount">3</span><span class="recipes-item">Ripe avocados</span></li>
+    <li><span class="recipes-amount">2 tbsp</span><span class="recipes-item">Lime juice <span class="recipes-optional-tag">(about 1 lime)</span></span></li>
+    <li><span class="recipes-amount">½ tsp</span><span class="recipes-item">Salt</span></li>
+    <li><span class="recipes-amount">¼ cup</span><span class="recipes-item">Red onion, finely diced</span></li>
+    <li><span class="recipes-amount">2 tbsp</span><span class="recipes-item">Fresh cilantro, chopped</span></li>
+    <li><span class="recipes-amount">1</span><span class="recipes-item">Small jalapeño, seeded and minced <span class="recipes-optional-tag">(optional)</span></span></li>
+    <li><span class="recipes-amount">1</span><span class="recipes-item">Garlic clove, minced <span class="recipes-optional-tag">(optional)</span></span></li>
+  </ul>
+</main>
+{% endblock %}
