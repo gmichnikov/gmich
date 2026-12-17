@@ -1,9 +1,20 @@
-/* Watch Now — all classes use the wn- prefix */
+/* Watch Now — all classes use the wn- prefix.
+   This page replaces the site purple background. */
+
+body.wn-page {
+  background: #101218;
+  color: #e7e9ee;
+}
+
+body.wn-page .main-content {
+  max-width: 1040px;
+  padding-top: 28px;
+  padding-bottom: 12px;
+}
 
 .wn-wrapper {
-  max-width: 720px;
-  margin: 24px auto;
-  padding: 8px 16px 40px;
+  margin: 0 auto;
+  padding: 0 0 28px;
 }
 
 .wn-header {
@@ -14,78 +25,155 @@
   flex-wrap: wrap;
 }
 
+.wn-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.wn-live {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ef4444;
+  box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
+  animation: wn-pulse 1.8s ease-out infinite;
+}
+
+@keyframes wn-pulse {
+  70% {
+    box-shadow: 0 0 0 8px rgba(239, 68, 68, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
+  }
+}
+
 .wn-title {
   margin: 0;
-  font-size: 1.6rem;
+  font-size: 1.7rem;
   font-weight: 700;
-  color: #111;
+  letter-spacing: -0.03em;
+  color: #f8fafc;
 }
 
 .wn-updated {
   margin: 0;
   font-size: 0.8rem;
-  color: #6b7280;
+  color: #8b93a7;
 }
 
 .wn-note {
-  margin: 8px 0 18px;
-  color: #4b5563;
-  font-size: 0.92rem;
+  margin: 6px 0 16px;
+  color: #9aa3b5;
+  font-size: 0.95rem;
   line-height: 1.4;
+}
+
+.wn-controls {
+  margin-bottom: 18px;
+  padding: 14px 14px 8px;
+  background: #171b22;
+  border: 1px solid #2a3140;
+  border-radius: 14px;
+  container-type: inline-size;
+}
+
+.wn-controls-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.wn-controls-title {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #8b93a7;
+}
+
+.wn-controls-hint {
+  margin: 0;
+  font-size: 0.78rem;
+  color: #6f788a;
 }
 
 .wn-weights {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 8px;
-  margin-bottom: 18px;
+  gap: 4px 20px;
 }
 
-@media (min-width: 640px) {
+@container (min-width: 520px) {
   .wn-weights {
     grid-template-columns: 1fr 1fr;
-    gap: 10px 18px;
+  }
+}
+
+@container (min-width: 900px) {
+  .wn-weights {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 }
 
 .wn-weight {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-rows: auto auto;
-  column-gap: 10px;
-  align-items: center;
-  font-size: 0.88rem;
-  color: #111;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 44px;
+  font-size: 0.84rem;
+  color: #e7e9ee;
+}
+
+.wn-weight-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .wn-weight-name {
+  white-space: nowrap;
   font-weight: 600;
 }
 
 .wn-weight-value {
+  flex-shrink: 0;
   font-variant-numeric: tabular-nums;
-  color: #374151;
-  min-width: 1.6rem;
+  color: #f5c16c;
+  min-width: 1.5rem;
   text-align: right;
 }
 
 .wn-weight-input {
-  grid-column: 1 / -1;
   width: 100%;
-  height: 44px;
-  margin: 0;
-  accent-color: #c2410c;
+  height: 28px;
+  margin: 2px 0 4px;
+  accent-color: #f5a524;
+  cursor: pointer;
 }
 
 .wn-error {
   margin: 0 0 12px;
-  color: #9a3412;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #3b1d14;
+  color: #fdba74;
   font-size: 0.88rem;
 }
 
 .wn-empty {
-  margin: 12px 0;
-  color: #4b5563;
+  margin: 8px 0;
+  padding: 28px 16px;
+  border: 1px dashed #2a3140;
+  border-radius: 14px;
+  text-align: center;
+  color: #9aa3b5;
 }
 
 .wn-list,
@@ -97,53 +185,100 @@
 
 .wn-card {
   display: grid;
-  grid-template-columns: 56px minmax(0, 1fr);
+  grid-template-columns: 64px minmax(0, 1fr);
   gap: 12px;
   align-items: center;
   padding: 12px 14px;
-  border: 1px solid #e5e7eb;
-  border-radius: 10px;
-  background: #fff;
-  color: inherit;
+  border: 1px solid #2a3140;
+  border-left: 4px solid #3a4254;
+  border-radius: 12px;
+  background: #171b22;
+  color: #f3f4f6;
   text-decoration: none;
+  transition: border-color 0.15s, transform 0.15s;
 }
 
 a.wn-card:hover {
-  border-color: #fdba74;
-  background: #fff7ed;
+  border-color: #4b5568;
+  transform: translateY(-1px);
+}
+
+.wn-card--warm {
+  border-left-color: #f59e0b;
+}
+
+.wn-card--hot {
+  border-left-color: #ef4444;
+  background: linear-gradient(90deg, #2a1714 0%, #171b22 42%);
+}
+
+.wn-score-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
 }
 
 .wn-score {
-  font-size: 1.45rem;
+  font-size: 1.55rem;
   font-weight: 700;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
-  text-align: center;
-  color: #6b7280;
+  color: #8b93a7;
 }
 
 .wn-score--warm {
-  color: #c2410c;
+  color: #fbbf24;
 }
 
 .wn-score--hot {
-  color: #b91c1c;
+  color: #f87171;
+}
+
+.wn-meter {
+  width: 100%;
+  height: 4px;
+  border-radius: 99px;
+  background: #2a3140;
+  overflow: hidden;
+}
+
+.wn-meter span {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: #64748b;
+}
+
+.wn-card--warm .wn-meter span {
+  background: #f59e0b;
+}
+
+.wn-card--hot .wn-meter span {
+  background: #ef4444;
 }
 
 .wn-league {
   display: inline-block;
   margin-bottom: 4px;
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 700;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #9a3412;
+  color: #9aa3b5;
 }
+
+.wn-league--nba { color: #fb923c; }
+.wn-league--ncaam { color: #93c5fd; }
+.wn-league--nfl { color: #86efac; }
+.wn-league--cfb { color: #fde68a; }
+.wn-league--nhl { color: #67e8f9; }
 
 .wn-team {
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  font-size: 0.98rem;
+  font-size: 1rem;
   line-height: 1.35;
 }
 
@@ -152,18 +287,19 @@ a.wn-card:hover {
 }
 
 .wn-team-score {
+  flex-shrink: 0;
   font-variant-numeric: tabular-nums;
   font-weight: 700;
 }
 
 .wn-reason {
   margin-top: 4px;
-  color: #4b5563;
+  color: #9aa3b5;
   font-size: 0.86rem;
 }
 
 .wn-quiet {
-  margin-top: 16px;
+  margin-top: 8px;
 }
 
 .wn-quiet-toggle {
@@ -171,10 +307,14 @@ a.wn-card:hover {
   padding: 8px 2px;
   border: 0;
   background: transparent;
-  color: #1d4ed8;
+  color: #d6dbe6;
   font-size: 0.92rem;
   font-weight: 600;
   cursor: pointer;
+}
+
+.wn-quiet-toggle:hover {
+  color: #fff;
 }
 
 .wn-quiet-list {
@@ -183,4 +323,22 @@ a.wn-card:hover {
 
 .wn-quiet-list[hidden] {
   display: none;
+}
+
+@media (max-width: 520px) {
+  .wn-header,
+  .wn-controls-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wn-live {
+    animation: none;
+  }
+
+  .wn-card {
+    transition: none;
+  }
 }

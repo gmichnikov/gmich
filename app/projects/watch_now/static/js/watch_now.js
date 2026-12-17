@@ -97,21 +97,31 @@
   }
 
   function makeCard(game, displayScore) {
+    var heat = displayScore >= 70 ? "hot" : (displayScore >= 40 ? "warm" : "cool");
     var card = game.espnUrl ? document.createElement("a") : document.createElement("div");
-    card.className = "wn-card";
+    card.className = "wn-card wn-card--" + heat + (game.league ? " wn-card--" + game.league : "");
     if (game.espnUrl) {
       card.href = game.espnUrl;
       card.target = "_blank";
       card.rel = "noopener noreferrer";
     }
 
+    var scoreWrap = document.createElement("div");
+    scoreWrap.className = "wn-score-wrap";
     var score = document.createElement("div");
     score.className = scoreClass(displayScore);
     score.textContent = String(displayScore);
+    var meter = document.createElement("div");
+    meter.className = "wn-meter";
+    var fill = document.createElement("span");
+    fill.style.width = Math.max(displayScore, 6) + "%";
+    meter.appendChild(fill);
+    scoreWrap.appendChild(score);
+    scoreWrap.appendChild(meter);
 
     var body = document.createElement("div");
     var league = document.createElement("div");
-    league.className = "wn-league";
+    league.className = "wn-league" + (game.league ? " wn-league--" + game.league : "");
     league.textContent = game.leagueLabel || game.league;
 
     function addTeam(name, rank, points) {
@@ -136,7 +146,7 @@
     addTeam(game.awayTeam, game.awayRank, game.awayScore);
     addTeam(game.homeTeam, game.homeRank, game.homeScore);
     body.appendChild(reason);
-    card.appendChild(score);
+    card.appendChild(scoreWrap);
     card.appendChild(body);
     return card;
   }
