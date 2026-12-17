@@ -10,21 +10,25 @@
 
   var inputs = Array.prototype.slice.call(weightsEl.querySelectorAll(".wn-weight-input"));
   var keys = inputs.map(function (input) { return input.getAttribute("data-league"); });
+  var moreButton = document.getElementById("wn-more-leagues");
   var board = JSON.parse(bootstrapEl.textContent);
   var quietOpen = false;
+  var showAllLeagues = false;
   var lastFetchAt = Date.now();
 
   function clampWeight(value) {
     var n = Number(value);
     if (!isFinite(n)) return 1;
-    var stepped = Math.round(n * 2) / 2;
+    var stepped = Math.round(n * 4) / 4;
     if (stepped < 0) return 0;
     if (stepped > 3) return 3;
     return stepped;
   }
 
   function formatWeight(n) {
-    return n % 1 === 0 ? String(n) : n.toFixed(1);
+    var q = Math.round(n * 4) / 4;
+    if (Math.abs(q - Math.round(q)) < 0.001) return String(Math.round(q));
+    return String(q);
   }
 
   function weightsFromUrl() {
@@ -60,14 +64,45 @@
     return weights;
   }
 
+  function setLeagueLabel(key, value) {
+    var label = weightsEl.querySelector('[data-value-for="' + key + '"]');
+    if (label) label.textContent = formatWeight(value);
+  }
+
   function applyWeights(weights) {
     inputs.forEach(function (input) {
       var key = input.getAttribute("data-league");
       var value = clampWeight(weights[key]);
       input.value = String(value);
-      var label = weightsEl.querySelector('[data-value-for="' + key + '"]');
-      if (label) label.textContent = formatWeight(value);
+      setLeagueLabel(key, value);
     });
+  }
+
+  function liveLeagues() {
+    var live = {};
+    (board.games || []).forEach(function (game) { live[game.league] = true; });
+    return live;
+  }
+
+  function updateVisibility() {
+    var weights = currentWeights();
+    var live = liveLeagues();
+    var anyHidden = false;
+    weightsEl.querySelectorAll(".wn-sport").forEach(function (sport) {
+      var anyShown = false;
+      sport.querySelectorAll(".wn-weight").forEach(function (row) {
+        var key = row.getAttribute("data-league");
+        var show = showAllLeagues || weights[key] !== 1 || !!live[key];
+        row.hidden = !show;
+        if (!show) anyHidden = true;
+        if (show) anyShown = true;
+      });
+      sport.hidden = !anyShown;
+    });
+    if (moreButton) {
+      moreButton.hidden = !anyHidden && !showAllLeagues;
+      moreButton.textContent = showAllLeagues ? "Fewer leagues" : "More leagues";
+    }
   }
 
   function persistWeights() {
@@ -218,6 +253,7 @@
       }
     }
 
+    updateVisibility();
     if (updatedEl) updatedEl.textContent = board.updated || "Checking ESPN…";
     if (errorEl) {
       if (board.errors && board.errors.length) {
@@ -254,15 +290,30 @@
   persistWeights();
   render();
 
-  inputs.forEach(function (input) {
-    input.addEventListener("input", function () {
-      var key = input.getAttribute("data-league");
-      var label = weightsEl.querySelector('[data-value-for="' + key + '"]');
-      if (label) label.textContent = formatWeight(clampWeight(input.value));
-      persistWeights();
-      render();
-    });
+  weightsEl.addEventListener("input", function (event) {
+    var input = event.target;
+    if (!input.classList.contains("wn-weight-input")) return;
+    setLeagueLabel(input.getAttribute("data-league"), clampWeight(input.value));
+    persistWeights();
+    updateVisibility();
+    render();
   });
+
+  weightsEl.addEventListener("click", function (event) {
+    var toggle = event.target.closest(".wn-sport-toggle");
+    if (!toggle) return;
+    var panel = toggle.closest(".wn-sport").querySelector(".wn-sport-leagues");
+    var open = toggle.getAttribute("aria-expanded") === "true";
+    toggle.setAttribute("aria-expanded", open ? "false" : "true");
+    if (panel) panel.hidden = open;
+  });
+
+  if (moreButton) {
+    moreButton.addEventListener("click", function () {
+      showAllLeagues = !showAllLeagues;
+      updateVisibility();
+    });
+  }
 
   setInterval(poll, POLL_MS);
   document.addEventListener("visibilitychange", function () {

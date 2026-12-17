@@ -26,6 +26,16 @@ def _create_test_app():
     return app
 
 
+def _college_payload(home_conference, away_conference):
+    payload = _payload()
+    competitors = payload["events"][0]["competitions"][0]["competitors"]
+    competitors[0]["team"]["conferenceId"] = home_conference
+    competitors[1]["team"]["conferenceId"] = away_conference
+    payload["events"][0]["status"]["period"] = 2
+    payload["events"][0]["status"]["clock"] = 0
+    return payload
+
+
 def _payload(state="in"):
     return {
         "events": [
@@ -106,6 +116,26 @@ class RefreshBoardTest(unittest.TestCase):
         nhl_games = [game for game in board["games"] if game["league"] == "nhl"]
         self.assertEqual(len(nhl_games), 1)
         self.assertIn("NHL", board["errors"])
+
+    def test_other_college_conferences_are_halved(self):
+        def fetcher(key):
+            if key == "ncaam":
+                return _college_payload(14, 12)
+            return {"events": []}
+
+        board = refresh_board(fetcher=fetcher)
+        game = next(game for game in board["games"] if game["league"] == "ncaam")
+        self.assertEqual(game["excitement"], 50)
+
+    def test_a_power_conference_game_is_not_halved(self):
+        def fetcher(key):
+            if key == "ncaam":
+                return _college_payload(7, 14)
+            return {"events": []}
+
+        board = refresh_board(fetcher=fetcher)
+        game = next(game for game in board["games"] if game["league"] == "ncaam")
+        self.assertEqual(game["excitement"], 100)
 
     def test_finals_are_not_stored(self):
         def fetcher(key):

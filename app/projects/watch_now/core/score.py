@@ -39,10 +39,19 @@ def _reason(league, margin, period, clock_seconds, halftime, overtime, shootout)
     if shootout:
         return f"{lead}, shootout"
     if overtime:
+        if league.get("clock_up"):
+            return f"{lead}, extra time"
         extra = period - league["periods"]
         if extra <= 1:
             return f"{lead}, overtime"
         return f"{lead}, {extra}OT"
+    if league.get("clock_up"):
+        if clock_seconds is None:
+            return lead
+        minute = int(round(float(clock_seconds) / 60))
+        if minute < 0:
+            minute = 0
+        return f"{lead}, {minute}'"
     where = _period_phrase(league, period if period else 1)
     if clock_seconds is None:
         return f"{lead}, in {where}"
@@ -63,7 +72,9 @@ def score_game(league_key, margin, period, clock_seconds, status_name):
     margin = abs(int(margin))
     period = int(period or 1)
     halftime = "HALFTIME" in status_name
-    shootout = "SHOOTOUT" in status_name
+    shootout = "SHOOTOUT" in status_name or (
+        league.get("clock_up") and "PENALTY" in status_name
+    )
     overtime = shootout or period > league["periods"] or "OVERTIME" in status_name
 
     if halftime:
@@ -72,6 +83,11 @@ def score_game(league_key, margin, period, clock_seconds, status_name):
     elif overtime:
         progress = 1.0
         urgency = 1.0
+    elif league.get("clock_up"):
+        total = league["periods"] * league["period_seconds"]
+        elapsed = 0.0 if clock_seconds is None else max(0.0, float(clock_seconds))
+        progress = max(0.0, min(1.0, elapsed / total))
+        urgency = progress ** 2
     else:
         period_seconds = league["period_seconds"]
         total = league["periods"] * period_seconds

@@ -2,7 +2,7 @@ import logging
 
 from flask import Blueprint, jsonify, render_template
 
-from app.projects.watch_now.core.leagues import league_list
+from app.projects.watch_now.core.leagues import sport_groups
 from app.projects.watch_now.core.service import refresh_board
 from app.utils.logging import log_project_visit
 
@@ -24,7 +24,7 @@ def index():
     return render_template(
         "watch_now/index.html",
         board=refresh_board(),
-        leagues=league_list(),
+        sports=sport_groups(),
     )
 
 

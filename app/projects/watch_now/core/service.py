@@ -19,6 +19,7 @@ from app.projects.watch_now.core.leagues import (
     LEAGUES,
     QUIET_BELOW,
     THROTTLE_SECONDS,
+    conference_factor,
     scoreboard_url,
 )
 from app.projects.watch_now.core.parse import parse_scoreboard
@@ -70,6 +71,15 @@ def _score_parsed(game):
         game["clockSeconds"],
         game["statusName"],
     )
+    factor = conference_factor(
+        game["league"],
+        game.get("homeConferenceId"),
+        game.get("awayConferenceId"),
+        game.get("homeTeamId"),
+        game.get("awayTeamId"),
+    )
+    excitement = int(round(excitement * factor))
+    excitement = max(0, min(100, excitement))
     scored = dict(game)
     scored["excitement"] = excitement
     scored["reason"] = reason

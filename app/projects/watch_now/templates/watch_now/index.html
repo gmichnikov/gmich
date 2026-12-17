@@ -9,6 +9,16 @@
 {% endblock %}
 
 {% block content %}
+{% macro league_slider(league) %}
+<label class="wn-weight" data-league="{{ league.key }}">
+  <span class="wn-weight-top">
+    <span class="wn-weight-name">{{ league.label }}</span>
+    <span class="wn-weight-value" data-value-for="{{ league.key }}">1</span>
+  </span>
+  <input class="wn-weight-input" type="range" min="0" max="3" step="0.25" value="1"
+         data-league="{{ league.key }}" aria-label="{{ league.label }} weight">
+</label>
+{% endmacro %}
 <div class="wn-wrapper">
   <header class="wn-header">
     <div class="wn-title-row">
@@ -22,20 +32,29 @@
   <section class="wn-controls" aria-label="League weights">
     <div class="wn-controls-head">
       <h2 class="wn-controls-title">Your weights</h2>
-      <p class="wn-controls-hint">0 hides a league. Saved on this device.</p>
+      <p class="wn-controls-hint">Quarter steps. 0 hides a league. Saved on this device.</p>
     </div>
     <div class="wn-weights" id="wn-weights">
-    {% for league in leagues %}
-    <label class="wn-weight">
-      <span class="wn-weight-top">
-        <span class="wn-weight-name">{{ league.label }}</span>
-        <span class="wn-weight-value" data-value-for="{{ league.key }}">1</span>
-      </span>
-      <input class="wn-weight-input" type="range" min="0" max="3" step="0.5" value="1"
-             data-league="{{ league.key }}" aria-label="{{ league.label }} weight">
-    </label>
+    {% for sport in sports %}
+    <section class="wn-sport" data-sport="{{ sport.key }}">
+      {% if sport.leagues|length > 1 %}
+      <div class="wn-sport-head">
+        <button type="button" class="wn-sport-toggle" aria-expanded="true">{{ sport.label }}</button>
+      </div>
+      <div class="wn-sport-leagues">
+        {% for league in sport.leagues %}
+        {{ league_slider(league) }}
+        {% endfor %}
+      </div>
+      {% else %}
+        {% for league in sport.leagues %}
+        {{ league_slider(league) }}
+        {% endfor %}
+      {% endif %}
+    </section>
     {% endfor %}
-  </div>
+    </div>
+    <button type="button" class="wn-more-leagues" id="wn-more-leagues" hidden>More leagues</button>
   </section>
 
   <p class="wn-error" id="wn-error" hidden></p>

@@ -41,6 +41,22 @@ def _clock_seconds(status):
         return None
 
 
+def _team_int(competitor, field):
+    raw = (competitor.get("team") or {}).get(field)
+    try:
+        return int(raw)
+    except (TypeError, ValueError):
+        return None
+
+
+def _conference_id(competitor):
+    return _team_int(competitor, "conferenceId")
+
+
+def _team_id(competitor):
+    return _team_int(competitor, "id")
+
+
 def _optional_int(value):
     try:
         return int(value)
@@ -54,12 +70,13 @@ def _espn_url(event, league):
         rels = link.get("rel") or []
         if not href.startswith("http"):
             continue
-        if "game" in rels or "summary" in rels or "/game/" in href:
+        if "game" in rels or "summary" in rels or "/game/" in href or "/match/" in href:
             return href
     event_id = event.get("id")
     if not event_id:
         return ""
-    return f"https://www.espn.com/{league['espn_slug']}/game/_/gameId/{event_id}"
+    kind = "match" if league.get("clock_up") else "game"
+    return f"https://www.espn.com/{league['espn_slug']}/{kind}/_/gameId/{event_id}"
 
 
 def parse_scoreboard(league_key, payload):
@@ -110,6 +127,10 @@ def parse_scoreboard(league_key, payload):
                     "homeTeam": (home.get("team") or {}).get("displayName") or "Home",
                     "awayRank": _rank(away),
                     "homeRank": _rank(home),
+                    "awayConferenceId": _conference_id(away),
+                    "homeConferenceId": _conference_id(home),
+                    "awayTeamId": _team_id(away),
+                    "homeTeamId": _team_id(home),
                     "awayScore": away_score,
                     "homeScore": home_score,
                     "period": int(status.get("period") or 1),

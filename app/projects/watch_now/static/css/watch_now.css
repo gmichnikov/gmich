@@ -104,21 +104,74 @@ body.wn-page .main-content {
 }
 
 .wn-weights {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 4px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
-@container (min-width: 520px) {
-  .wn-weights {
+.wn-sport-head {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+}
+
+.wn-sport-toggle {
+  border: 0;
+  background: transparent;
+  color: #f8fafc;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  min-height: 44px;
+  padding: 0;
+}
+
+.wn-sport-toggle::before {
+  content: "▸  ";
+  color: #8b93a7;
+  font-weight: 600;
+}
+
+.wn-sport-toggle[aria-expanded="true"]::before {
+  content: "▾  ";
+}
+
+.wn-sport-leagues {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2px 16px;
+  margin: 0 0 8px 16px;
+}
+
+@container (min-width: 640px) {
+  .wn-sport-leagues {
     grid-template-columns: 1fr 1fr;
   }
 }
 
-@container (min-width: 900px) {
-  .wn-weights {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
+.wn-sport-leagues[hidden],
+.wn-weight[hidden],
+.wn-sport[hidden],
+.wn-more-leagues[hidden] {
+  display: none;
+}
+
+.wn-more-leagues {
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 8px 2px;
+  border: 0;
+  background: transparent;
+  color: #d6dbe6;
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+}
+
+.wn-more-leagues:hover {
+  color: #fff;
 }
 
 .wn-weight {
@@ -273,6 +326,8 @@ a.wn-card:hover {
 .wn-league--nfl { color: #86efac; }
 .wn-league--cfb { color: #fde68a; }
 .wn-league--nhl { color: #67e8f9; }
+.wn-league--epl { color: #6ee7b7; }
+.wn-league--ucl { color: #7dd3fc; }
 
 .wn-team {
   display: flex;
