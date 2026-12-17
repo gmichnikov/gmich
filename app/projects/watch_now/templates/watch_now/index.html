@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block title %}Watch Now{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('watch_now.static', filename='css/watch_now.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="wn-wrapper">
+  <header class="wn-header">
+    <h1 class="wn-title">Watch Now</h1>
+    <p class="wn-updated" id="wn-updated">{{ board.updated or "Checking ESPN…" }}</p>
+  </header>
+  <p class="wn-note">Games on right now, ranked by how close they are and how little time is left. Weights stay on this device.</p>
+
+  <div class="wn-weights" id="wn-weights">
+    {% for league in leagues %}
+    <label class="wn-weight">
+      <span class="wn-weight-name">{{ league.label }}</span>
+      <input class="wn-weight-input" type="range" min="0" max="3" step="0.5" value="1"
+             data-league="{{ league.key }}" aria-label="{{ league.label }} weight">
+      <span class="wn-weight-value" data-value-for="{{ league.key }}">1</span>
+    </label>
+    {% endfor %}
+  </div>
+
+  <p class="wn-error" id="wn-error" hidden></p>
+  <div id="wn-list"></div>
+  <noscript><p class="wn-empty">This page needs JavaScript to rank the live games.</p></noscript>
+
+  <script id="wn-bootstrap" type="application/json">{{ board | tojson }}</script>
+</div>
+<script src="{{ url_for('watch_now.static', filename='js/watch_now.js') }}"></script>
+{% endblock %}

@@ -575,6 +575,17 @@ PROJECTS = [
         "order": 20,
     },
     {
+        "id": "watch_now",
+        "name": "Watch Now",
+        "description": "Live games ranked by how close and how late they are",
+        "url": "/watch-now",
+        "auth_required": False,
+        "status": "active",
+        "type": "project",
+        "icon": "📺",
+        "order": 21,
+    },
+    {
         "id": "sports_scores",
         "name": "Sports Scores",
         "description": "View and track sports scores",

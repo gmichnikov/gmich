@@ -122,6 +122,7 @@ def create_app():
     from app.projects.docs_demo.routes import docs_demo_bp
     from app.projects.mcp.routes import mcp_bp
     from app.projects.sports_scores.routes import sports_scores_bp
+    from app.projects.watch_now.routes import watch_now_bp
     from app.projects.camps.routes import camps_bp
     from app.projects.bowling.routes import bowling_bp
     from app.projects.ss_to_cal.routes import ss_to_cal_bp
@@ -187,6 +188,7 @@ def create_app():
     app.register_blueprint(docs_demo_bp, url_prefix="/docs-demo")
     app.register_blueprint(mcp_bp, url_prefix="/mcp")
     app.register_blueprint(sports_scores_bp)
+    app.register_blueprint(watch_now_bp)
     app.register_blueprint(camps_bp)
     app.register_blueprint(bowling_bp)
     app.register_blueprint(ss_to_cal_bp)
@@ -283,6 +285,7 @@ def create_app():
     )
     from app.projects.been.models import BeenPlace, BeenVisit
     from app.projects.sports_scores.models import ScoresFetchLog, ScoresGame
+    from app.projects.watch_now.models import WatchNowFetchLog, WatchNowGame
     from app.projects.daily_email.models import (
         DailyEmailProfile,
         DailyEmailWeatherLocation,
