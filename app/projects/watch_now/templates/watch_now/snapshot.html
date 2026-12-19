@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}Snapshot {{ snapshot.id }}{% endblock %}
+
+{% block body_attrs %} class="wn-page"{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('watch_now.static', filename='css/watch_now.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="wn-wrapper">
+  <header class="wn-header">
+    <h1 class="wn-title">Snapshot</h1>
+    <a class="wn-snapshot-link" href="{{ url_for('watch_now.snapshots') }}">All snapshots</a>
+  </header>
+  <p class="wn-note">
+    {{ snapshot.captured_at.strftime("%b %-d, %Y %-I:%M %p") }} UTC.
+    Server scores, before league sliders. Formula {{ snapshot.formula_version }}.
+  </p>
+  {% if snapshot.note %}
+  <p class="wn-snapshot-detail-note">{{ snapshot.note }}</p>
+  {% endif %}
+
+  {% if games %}
+  <div class="wn-list">
+    {% for game in games %}
+    <article class="wn-card wn-card--{% if game.excitement >= 70 %}hot{% elif game.excitement >= 40 %}warm{% else %}cool{% endif %}">
+      <div class="wn-score-wrap">
+        <div class="wn-score{% if game.excitement >= 70 %} wn-score--hot{% elif game.excitement >= 40 %} wn-score--warm{% endif %}">{{ game.excitement }}</div>
+        <div class="wn-meter" aria-hidden="true"><span style="width: {{ [game.excitement, 6]|max }}%"></span></div>
+      </div>
+      <div>
+        <div class="wn-league wn-league--{{ game.league }}">{{ game.leagueLabel }}</div>
+        <div class="wn-team">
+          <span class="wn-team-name">{% if game.awayRank %}#{{ game.awayRank }} {% endif %}{{ game.awayTeam }}</span>
+          <span class="wn-team-score">{{ game.awayScore }}</span>
+        </div>
+        <div class="wn-team">
+          <span class="wn-team-name">{% if game.homeRank %}#{{ game.homeRank }} {% endif %}{{ game.homeTeam }}</span>
+          <span class="wn-team-score">{{ game.homeScore }}</span>
+        </div>
+        <div class="wn-reason">{{ game.reason }}</div>
+        <p class="wn-parts">
+          Base {{ game.baseExcitement if game.baseExcitement is not none else "—" }}
+          · conference ×{{ game.conferenceFactor if game.conferenceFactor is not none else "—" }}
+          · closeness {{ "%.2f"|format(game.closeness) if game.closeness is not none else "—" }}
+          · urgency {{ "%.2f"|format(game.urgency) if game.urgency is not none else "—" }}
+          · period {{ game.period }}
+          {% if game.clockSeconds is not none %}· clock {{ game.clockSeconds|int }}s{% endif %}
+          {% if game.statusName %}· {{ game.statusName }}{% endif %}
+        </p>
+        <p class="wn-parts">
+          Conferences {{ game.awayConferenceId if game.awayConferenceId is not none else "—" }}
+          / {{ game.homeConferenceId if game.homeConferenceId is not none else "—" }}
+          · teams {{ game.awayTeamId if game.awayTeamId is not none else "—" }}
+          / {{ game.homeTeamId if game.homeTeamId is not none else "—" }}
+          {% if game.down is not none %}· {{ game.down }} and {{ game.distance }}{% endif %}
+          {% if game.isRedZone %}· red zone{% endif %}
+        </p>
+        {% if game.espnUrl %}
+        <a class="wn-snapshot-link" href="{{ game.espnUrl }}" target="_blank" rel="noopener noreferrer">ESPN</a>
+        {% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="wn-empty">Nothing was live when this snapshot was saved.</p>
+  {% endif %}
+</div>
+{% endblock %}

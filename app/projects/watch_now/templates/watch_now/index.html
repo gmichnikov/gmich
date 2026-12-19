@@ -29,6 +29,19 @@
   </header>
   <p class="wn-note">Live games, ranked by how close they are and how little time is left.</p>
 
+  {% if can_snapshot %}
+  <section class="wn-snapshot" aria-label="Save a snapshot">
+    <form class="wn-snapshot-form" method="post" action="{{ url_for('watch_now.snapshots') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="wn-snapshot-label" for="wn-snapshot-note">Snapshot note</label>
+      <input class="wn-snapshot-note" id="wn-snapshot-note" name="note" maxlength="280"
+             placeholder="What looked off?">
+      <button class="wn-snapshot-save" type="submit">Save snapshot</button>
+    </form>
+    <a class="wn-snapshot-link" href="{{ url_for('watch_now.snapshots') }}">Past snapshots</a>
+  </section>
+  {% endif %}
+
   <section class="wn-controls" aria-label="League weights">
     <div class="wn-controls-head">
       <h2 class="wn-controls-title">Your weights</h2>

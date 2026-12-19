@@ -58,9 +58,9 @@ def _reason(league, margin, period, clock_seconds, halftime, overtime, shootout)
     return f"{lead}, {format_clock(clock_seconds)} left in {where}"
 
 
-def score_game(league_key, margin, period, clock_seconds, status_name):
+def score_parts(league_key, margin, period, clock_seconds, status_name):
     """
-    Return (excitement, reason).
+    Return the score and the pieces that produced it.
 
     excitement = round(100 * closeness * urgency), clamped to 0–100.
     Urgency is the fraction of regulation completed, squared. Overtime is 1.
@@ -111,4 +111,16 @@ def score_game(league_key, margin, period, clock_seconds, status_name):
     excitement = int(round(100 * closeness * urgency))
     excitement = max(0, min(100, excitement))
     reason = _reason(league, margin, period, clock_seconds, halftime, overtime, shootout)
-    return excitement, reason
+    return {
+        "excitement": excitement,
+        "reason": reason,
+        "closeness": closeness,
+        "urgency": urgency,
+        "progress": progress,
+    }
+
+
+def score_game(league_key, margin, period, clock_seconds, status_name):
+    """Return (excitement, reason). See score_parts for the pieces."""
+    parts = score_parts(league_key, margin, period, clock_seconds, status_name)
+    return parts["excitement"], parts["reason"]

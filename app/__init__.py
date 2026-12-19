@@ -285,7 +285,12 @@ def create_app():
     )
     from app.projects.been.models import BeenPlace, BeenVisit
     from app.projects.sports_scores.models import ScoresFetchLog, ScoresGame
-    from app.projects.watch_now.models import WatchNowFetchLog, WatchNowGame
+    from app.projects.watch_now.models import (
+        WatchNowFetchLog,
+        WatchNowGame,
+        WatchNowSnapshot,
+        WatchNowSnapshotGame,
+    )
     from app.projects.daily_email.models import (
         DailyEmailProfile,
         DailyEmailWeatherLocation,

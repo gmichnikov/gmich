@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block title %}Watch Now snapshots{% endblock %}
+
+{% block body_attrs %} class="wn-page"{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('watch_now.static', filename='css/watch_now.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="wn-wrapper">
+  <header class="wn-header">
+    <h1 class="wn-title">Snapshots</h1>
+    <a class="wn-snapshot-link" href="{{ url_for('watch_now.index') }}">Back to Watch Now</a>
+  </header>
+  <p class="wn-note">Frozen boards for reviewing the ranking. Server scores, before league sliders.</p>
+
+  {% if snapshots %}
+  <ol class="wn-snapshot-list">
+    {% for snapshot in snapshots %}
+    <li class="wn-snapshot-item">
+      <a class="wn-snapshot-item-link" href="{{ url_for('watch_now.snapshot_detail', snapshot_id=snapshot.id) }}">
+        <span class="wn-snapshot-when">{{ snapshot.captured_at.strftime("%b %-d, %Y %-I:%M %p") }} UTC</span>
+        <span class="wn-snapshot-count">{{ snapshot.game_count }} game{% if snapshot.game_count != 1 %}s{% endif %}</span>
+      </a>
+      {% if snapshot.note %}
+      <p class="wn-snapshot-item-note">{{ snapshot.note }}</p>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+  {% else %}
+  <p class="wn-empty">No snapshots yet. Save one from the live board.</p>
+  {% endif %}
+</div>
+{% endblock %}

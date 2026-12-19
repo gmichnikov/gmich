@@ -23,7 +23,7 @@ from app.projects.watch_now.core.leagues import (
     scoreboard_url,
 )
 from app.projects.watch_now.core.parse import parse_scoreboard
-from app.projects.watch_now.core.score import score_game
+from app.projects.watch_now.core.score import score_parts
 from app.projects.watch_now.models import WatchNowFetchLog, WatchNowGame
 
 logger = logging.getLogger(__name__)
@@ -64,7 +64,7 @@ def _should_fetch(log, now):
 
 def _score_parsed(game):
     margin = abs(game["homeScore"] - game["awayScore"])
-    excitement, reason = score_game(
+    parts = score_parts(
         game["league"],
         margin,
         game["period"],
@@ -78,11 +78,15 @@ def _score_parsed(game):
         game.get("homeTeamId"),
         game.get("awayTeamId"),
     )
-    excitement = int(round(excitement * factor))
+    excitement = int(round(parts["excitement"] * factor))
     excitement = max(0, min(100, excitement))
     scored = dict(game)
+    scored["baseExcitement"] = parts["excitement"]
+    scored["conferenceFactor"] = factor
+    scored["closeness"] = parts["closeness"]
+    scored["urgency"] = parts["urgency"]
     scored["excitement"] = excitement
-    scored["reason"] = reason
+    scored["reason"] = parts["reason"]
     return scored
 
 
@@ -119,6 +123,14 @@ def _replace_games(league_key, games, now):
                 reason=game["reason"],
                 espn_url=game["espnUrl"] or "",
                 updated_at=now,
+                away_conference_id=game.get("awayConferenceId"),
+                home_conference_id=game.get("homeConferenceId"),
+                away_team_id=game.get("awayTeamId"),
+                home_team_id=game.get("homeTeamId"),
+                base_excitement=game.get("baseExcitement"),
+                conference_factor=game.get("conferenceFactor"),
+                closeness=game.get("closeness"),
+                urgency=game.get("urgency"),
             )
         )
 
@@ -194,14 +206,18 @@ def board_from_cache():
     }
 
 
-def refresh_board(fetcher=None):
-    """Fetch any league older than the throttle, then return the live board."""
+def refresh_board(fetcher=None, force=False):
+    """Fetch any league older than the throttle, then return the live board.
+
+    force=True skips the throttle. An admin snapshot uses that so the frozen
+    moment is the board as of the click, including the scoring inputs.
+    """
     fetcher = fetcher or fetch_scoreboard
     now = _utcnow()
     with _lock:
         for key in LEAGUE_ORDER:
             log = WatchNowFetchLog.query.filter_by(league=key).first()
-            if not _should_fetch(log, now):
+            if not force and not _should_fetch(log, now):
                 continue
             _fetch_one(key, fetcher)
         return board_from_cache()
