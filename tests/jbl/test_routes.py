@@ -220,6 +220,8 @@ class JblPageTest(unittest.TestCase):
         self.assertIn(b"Denville B6S-W", league.data)
         self.assertIn(b"Upcoming games", league.data)
         self.assertIn(b"jbl-compact-game", league.data)
+        self.assertIn(b"jbl-compact-result", league.data)
+        self.assertIn(b"jbl-score-win", league.data)
         self.assertIn(b'href="#standings"', league.data)
         self.assertIn(b'href="#upcoming"', league.data)
         self.assertIn(b'href="#results"', league.data)

@@ -403,6 +403,49 @@ tr.jbl-current-team td {
     margin-right: 0;
 }
 
+.jbl-compact-results {
+    grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+}
+
+.jbl-compact-result {
+    padding: 0.5rem 0.65rem;
+}
+
+.jbl-compact-head {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-bottom: 0.2rem;
+}
+
+.jbl-compact-result .jbl-scoreline {
+    margin-top: 0.12rem;
+}
+
+.jbl-compact-result .jbl-team {
+    font-weight: 500;
+}
+
+.jbl-compact-result .jbl-winner,
+.jbl-compact-result a.jbl-team-self.jbl-winner {
+    font-weight: 800;
+}
+
+.jbl-compact-result .jbl-score {
+    color: #52606d;
+    font-weight: 600;
+}
+
+.jbl-compact-result .jbl-score-win {
+    color: #1f2933;
+    font-size: 1.02rem;
+    font-weight: 800;
+}
+
+.jbl-compact-result .jbl-game-gym {
+    margin: 0.22rem 0 0;
+}
+
 .jbl-league-list {
     list-style: none;
     display: flex;
@@ -550,7 +593,8 @@ tr.jbl-current-team td {
         grid-template-columns: minmax(0, 1fr);
     }
 
-    .jbl-compact-game .jbl-game-gym {
+    .jbl-compact-game .jbl-game-gym,
+    .jbl-compact-result .jbl-game-gym {
         margin-left: 0;
     }
 }
