@@ -23,8 +23,13 @@ from app.projects.nfl_survivor.utils import (
     UTC,
     format_pick_outcome,
     get_current_pick_week,
+    is_two_pick_week,
     is_week_picks_revealed,
     load_nfl_teams_as_dict,
+    pick_slot_label,
+    picks_by_slot,
+    required_pick_slots,
+    week_picks_complete,
 )
 
 logger = logging.getLogger(__name__)
@@ -84,7 +89,7 @@ def _now_eastern(when=None):
     return when.astimezone(EASTERN)
 
 
-def _last_week_pick_line(pick, team_lookup, matchup_by_name, result_by_team):
+def _pick_line(pick, team_lookup, matchup_by_name, result_by_team):
     if pick is None:
         return None, None
     team_name = team_lookup.get(pick.team, pick.team)
@@ -94,6 +99,46 @@ def _last_week_pick_line(pick, team_lookup, matchup_by_name, result_by_team):
     if not outcome:
         outcome = "Result pending"
     return team_name, outcome
+
+
+def _week_pick_summary(
+    week_picks,
+    season,
+    week,
+    team_lookup,
+    matchup_by_name,
+    result_by_team,
+    include_outcome=True,
+):
+    two_pick = is_two_pick_week(season, week)
+    by_slot = picks_by_slot(week_picks)
+    lines = []
+    for slot in required_pick_slots(season, week):
+        pick = by_slot.get(slot)
+        team_name, outcome = _pick_line(
+            pick, team_lookup, matchup_by_name, result_by_team
+        )
+        lines.append(
+            {
+                "slot": slot,
+                "slot_label": pick_slot_label(slot, two_pick=two_pick),
+                "team": team_name,
+                "outcome": outcome if include_outcome else None,
+            }
+        )
+    return lines, two_pick
+
+
+def _format_pick_summary(lines, missing_label="no pick"):
+    parts = []
+    for line in lines:
+        prefix = f"{line['slot_label']}: " if len(lines) > 1 else ""
+        if line["team"]:
+            outcome = f" — {line['outcome']}" if line.get("outcome") else ""
+            parts.append(f"{prefix}{line['team']}{outcome}")
+        else:
+            parts.append(f"{prefix}{missing_label}")
+    return "; ".join(parts)
 
 
 def load_reminder_season_data(season):
@@ -148,6 +193,7 @@ def load_reminder_season_data(season):
             last_week_pick_counts = counter.most_common()
 
     return {
+        "season": season,
         "current_week": current_week,
         "last_week": last_week,
         "last_week_revealed": last_week_revealed,
@@ -162,6 +208,12 @@ def load_reminder_season_data(season):
         "last_week_pick_counts": last_week_pick_counts,
         "last_week_results_pending": last_week_results_pending,
         "pick_week_open": current_week <= season.max_weeks,
+        "current_week_two_pick": is_two_pick_week(season, current_week)
+        if current_week <= season.max_weeks
+        else False,
+        "last_week_two_pick": (
+            is_two_pick_week(season, last_week) if last_week is not None else False
+        ),
     }
 
 
@@ -186,19 +238,30 @@ def build_user_payload(season, user, data):
             continue
 
         entry_picks = data["picks_by_entry"].get(entry.id, [])
-        last_pick = next((p for p in entry_picks if p.week == last_week), None)
-        this_pick = next((p for p in entry_picks if p.week == current_week), None)
-        last_team, last_outcome = _last_week_pick_line(
-            last_pick,
+        last_week_picks = [p for p in entry_picks if p.week == last_week]
+        this_week_picks = [p for p in entry_picks if p.week == current_week]
+        last_lines, last_two_pick = _week_pick_summary(
+            last_week_picks,
+            season,
+            last_week,
             data["team_lookup"],
             data["matchup_by_name"],
             data["result_by_team"],
+        ) if last_week else ([], False)
+        this_lines, this_two_pick = _week_pick_summary(
+            this_week_picks,
+            season,
+            current_week,
+            data["team_lookup"],
+            {},
+            {},
+            include_outcome=False,
         )
-        this_team = (
-            data["team_lookup"].get(this_pick.team, this_pick.team)
-            if this_pick
-            else None
-        )
+        last_summary = _format_pick_summary(last_lines) if last_week else None
+        this_summary = _format_pick_summary(this_lines, missing_label="no pick yet")
+        last_team = last_lines[0]["team"] if last_lines else None
+        last_outcome = last_lines[0]["outcome"] if last_lines else None
+        this_team = this_lines[0]["team"] if this_lines else None
 
         if kind == "new_out":
             sections.append(
@@ -208,14 +271,19 @@ def build_user_payload(season, user, data):
                     "losses": losses,
                     "last_week_team": last_team,
                     "last_week_outcome": last_outcome,
+                    "last_week_summary": last_summary,
                     "this_week_team": None,
+                    "this_week_summary": None,
                     "needs_pick": False,
+                    "two_pick": last_two_pick,
                 }
             )
             eliminated_entry_ids.append(entry.id)
             continue
 
-        needs_pick = data["pick_week_open"] and this_pick is None
+        needs_pick = data["pick_week_open"] and not week_picks_complete(
+            this_week_picks, season, current_week
+        )
         if needs_pick:
             needs_any_pick = True
         sections.append(
@@ -225,8 +293,11 @@ def build_user_payload(season, user, data):
                 "losses": losses,
                 "last_week_team": last_team,
                 "last_week_outcome": last_outcome,
+                "last_week_summary": last_summary,
                 "this_week_team": this_team,
+                "this_week_summary": this_summary,
                 "needs_pick": needs_pick,
+                "two_pick": this_two_pick,
             }
         )
 

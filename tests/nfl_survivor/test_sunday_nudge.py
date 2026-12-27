@@ -1,6 +1,7 @@
 import unittest
 from datetime import datetime
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from app.projects.nfl_survivor.sunday_nudge import (
     collect_nudge_recipients,
@@ -30,8 +31,8 @@ def _user(**kwargs):
     return SimpleNamespace(**defaults)
 
 
-def _pick(week, is_correct=None):
-    return SimpleNamespace(week=week, is_correct=is_correct)
+def _pick(week, is_correct=None, slot=1):
+    return SimpleNamespace(week=week, is_correct=is_correct, slot=slot)
 
 
 class TestSundayGuards(unittest.TestCase):
@@ -93,6 +94,23 @@ class TestMissingEntries(unittest.TestCase):
             [entry], {1: []}, {1: 0}, current_week=19, pick_week_open=False
         )
         self.assertEqual(names, [])
+
+    def test_two_pick_week_with_one_slot_is_missing(self):
+        entry = _entry()
+        season = SimpleNamespace(id=1)
+        with patch(
+            "app.projects.nfl_survivor.utils.is_two_pick_week",
+            return_value=True,
+        ):
+            names = missing_entry_names(
+                [entry],
+                {1: [_pick(3, slot=1)]},
+                {1: 0},
+                current_week=3,
+                pick_week_open=True,
+                season=season,
+            )
+        self.assertEqual(names, ["Greg #1"])
 
 
 class TestCollectRecipients(unittest.TestCase):

@@ -5,9 +5,7 @@
 {% block ns_title %}Pick{% endblock %}
 
 {% block ns_content %}
-{% set picked_team = team_lookup.get(existing_pick_for_week.team, existing_pick_for_week.team) if existing_pick_for_week else none %}
-{% set updating_pick = existing_pick_for_week and not pick_locked and not week_closed and not entry_eliminated %}
-<div class="ns-pick-page{% if updating_pick %} ns-pick-page-update{% endif %}{% if not pick_locked and not week_closed and not entry_eliminated %} ns-pick-page-has-submit{% endif %}">
+<div class="ns-pick-page{% if any_updating %} ns-pick-page-update{% endif %}{% if any_open_submit %} ns-pick-page-has-submit{% endif %}{% if two_pick %} ns-pick-page-two-pick{% endif %}">
 
 {% if not entry_eliminated %}
 {{ ns_week_select(current_week, selected_week, season.max_weeks) }}
@@ -26,75 +24,98 @@
   {% endif %}
 </div>
 
-{% elif pick_locked and existing_pick_for_week %}
+{% else %}
+{% if two_pick %}
+<h1 class="ns-card-title">Week {{ selected_week }} picks</h1>
+<p class="ns-card-subtitle">
+  Entry <strong>{{ active_entry.display_name }}</strong> —
+  this is a two-pick week. Choose two different teams. Each pick locks when that team's game kicks off.
+</p>
+{% if not week_picks_complete and not week_closed %}
+<div class="ns-status-message ns-status-closed">
+  Both picks are required this week.
+</div>
+{% endif %}
+{% elif slot_cards and slot_cards[0].updating_pick %}
 <h1 class="ns-card-title">Week {{ selected_week }} pick</h1>
 <p class="ns-card-subtitle">Entry <strong>{{ active_entry.display_name }}</strong></p>
-<div class="ns-pick-current ns-pick-current-locked">
-  <span class="ns-pick-current-label">Locked in</span>
-  <strong class="ns-pick-current-team">{{ picked_team }}</strong>
-  <span class="ns-pick-current-note">That game has started.</span>
-</div>
-
 {% elif week_closed %}
 <h1 class="ns-card-title">Week {{ selected_week }}</h1>
 <p class="ns-card-subtitle">Entry <strong>{{ active_entry.display_name }}</strong></p>
-{% if existing_pick_for_week %}
-<div class="ns-pick-current">
-  <span class="ns-pick-current-label">Your pick</span>
-  <strong class="ns-pick-current-team">{{ picked_team }}</strong>
-</div>
-{% endif %}
-<div class="ns-status-message ns-status-closed">
-  Week {{ selected_week }} is closed for picks.
-</div>
-
-{% elif updating_pick %}
+{% elif slot_cards and slot_cards[0].existing_pick and slot_cards[0].pick_locked %}
 <h1 class="ns-card-title">Week {{ selected_week }} pick</h1>
 <p class="ns-card-subtitle">Entry <strong>{{ active_entry.display_name }}</strong></p>
-<div class="ns-pick-current">
-  <span class="ns-pick-current-label">Your pick</span>
-  <strong class="ns-pick-current-team">{{ picked_team }}</strong>
-  <span class="ns-pick-current-note">Change below before kickoff if you want.</span>
-</div>
-
-<section class="ns-pick-primary ns-pick-primary-update" aria-label="Change pick">
-  <form method="post" class="ns-form ns-pick-form" id="ns-pick-form">
-    {{ form.hidden_tag() }}
-    {{ form.week() }}
-    <label for="{{ form.team_choice.id }}">{{ form.team_choice.label.text }}</label>
-    {{ form.team_choice(class_="ns-team-select") }}
-    {% if not available_teams %}
-    <p class="ns-help-text">No teams available — games may have started or you've used every team.</p>
-    {% endif %}
-    <div class="ns-pick-submit-bar">
-      {{ form.submit(class_="ns-pick-submit ns-pick-submit-update", disabled=not available_teams) }}
-    </div>
-  </form>
-</section>
-
 {% else %}
 <h1 class="ns-card-title">Make your pick</h1>
 <p class="ns-card-subtitle">
   Entry <strong>{{ active_entry.display_name }}</strong> —
   choose a team for week {{ selected_week }}. Teams lock when their game kicks off.
 </p>
+{% endif %}
 
-<section class="ns-pick-primary" aria-labelledby="ns-new-pick-heading">
-  <h2 id="ns-new-pick-heading" class="ns-sr-only">New pick</h2>
+{% for card in slot_cards %}
+<section class="ns-pick-slot" aria-label="{{ card.label }}">
+  {% if two_pick %}
+  <h2 class="ns-pick-slot-title">{{ card.label }}</h2>
+  {% endif %}
 
-  <form method="post" class="ns-form ns-pick-form" id="ns-pick-form">
-    {{ form.hidden_tag() }}
-    {{ form.week() }}
-    <label for="{{ form.team_choice.id }}">{{ form.team_choice.label.text }}</label>
-    {{ form.team_choice(class_="ns-team-select") }}
-    {% if not available_teams %}
-    <p class="ns-help-text">No teams available — games may have started or you've used every team.</p>
-    {% endif %}
-    <div class="ns-pick-submit-bar">
-      {{ form.submit(class_="ns-pick-submit", disabled=not available_teams) }}
-    </div>
-  </form>
+  {% if card.pick_locked and card.existing_pick %}
+  <div class="ns-pick-current ns-pick-current-locked">
+    <span class="ns-pick-current-label">Locked in</span>
+    <strong class="ns-pick-current-team">{{ card.picked_team }}</strong>
+    <span class="ns-pick-current-note">That game has started.</span>
+  </div>
+
+  {% elif week_closed %}
+  {% if card.existing_pick %}
+  <div class="ns-pick-current">
+    <span class="ns-pick-current-label">Your {{ card.label|lower }}</span>
+    <strong class="ns-pick-current-team">{{ card.picked_team }}</strong>
+  </div>
+  {% elif two_pick %}
+  <div class="ns-pick-current">
+    <span class="ns-pick-current-label">{{ card.label }}</span>
+    <strong class="ns-pick-current-team">No pick</strong>
+  </div>
+  {% endif %}
+
+  {% else %}
+  {% if card.existing_pick %}
+  <div class="ns-pick-current">
+    <span class="ns-pick-current-label">Your {{ card.label|lower }}</span>
+    <strong class="ns-pick-current-team">{{ card.picked_team }}</strong>
+    <span class="ns-pick-current-note">Change below before kickoff if you want.</span>
+  </div>
+  {% endif %}
+
+  <section class="ns-pick-primary{% if card.updating_pick %} ns-pick-primary-update{% endif %}"
+           aria-label="{{ 'Change pick' if card.updating_pick else 'New pick' }}">
+    <form method="post" class="ns-form ns-pick-form" id="ns-pick-form-{{ card.slot }}">
+      {{ card.form.hidden_tag() }}
+      {{ card.form.week() }}
+      {{ card.form.slot() }}
+      <label for="ns-team-choice-{{ card.slot }}">{{ card.form.team_choice.label.text }}</label>
+      {{ card.form.team_choice(class_="ns-team-select", id="ns-team-choice-" ~ card.slot) }}
+      {% if not card.available_teams %}
+      <p class="ns-help-text">No teams available — games may have started or you've used every team.</p>
+      {% endif %}
+      <div class="ns-pick-submit-bar">
+        {{ card.form.submit(
+             class_="ns-pick-submit" ~ (" ns-pick-submit-update" if card.updating_pick else ""),
+             disabled=not card.available_teams
+           ) }}
+      </div>
+    </form>
+  </section>
+  {% endif %}
 </section>
+{% endfor %}
+
+{% if week_closed %}
+<div class="ns-status-message ns-status-closed">
+  Week {{ selected_week }} is closed for picks.
+</div>
+{% endif %}
 {% endif %}
 
 <details class="ns-pick-details" open>

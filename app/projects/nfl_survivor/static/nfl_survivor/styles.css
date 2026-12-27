@@ -837,6 +837,47 @@
   max-width: 100%;
 }
 
+.ns-pick-slot {
+  margin-bottom: 1.25rem;
+}
+
+.ns-pick-slot-title {
+  margin: 0 0 0.65rem;
+  font-size: 1rem;
+  color: var(--ns-navy);
+}
+
+.ns-two-pick-cell {
+  min-width: 7.5rem;
+}
+
+.ns-two-pick-line {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  line-height: 1.35;
+}
+
+.ns-two-pick-line + .ns-two-pick-line {
+  margin-top: 0.2rem;
+}
+
+.ns-two-pick-slot {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--ns-text-muted);
+}
+
+.ns-two-pick-line.ns-correct {
+  color: #1b4332;
+}
+
+.ns-two-pick-line.ns-incorrect {
+  color: #9b1c1c;
+  text-decoration: line-through;
+}
+
 .ns-pick-primary {
   margin-bottom: 1.25rem;
 }
@@ -1503,6 +1544,18 @@ th[aria-sort="ascending"] .ns-sort-btn::after {
     background: var(--ns-card);
     border-top: 1px solid var(--ns-border);
     box-shadow: 0 -4px 20px rgba(1, 51, 105, 0.1);
+  }
+
+  .ns-pick-page-two-pick .ns-pick-submit-bar {
+    position: static;
+    padding: 0;
+    background: transparent;
+    border-top: 0;
+    box-shadow: none;
+  }
+
+  .ns-pick-page-two-pick.ns-pick-page-has-submit {
+    padding-bottom: 0;
   }
 
   .ns-pick-submit-bar .ns-pick-submit,

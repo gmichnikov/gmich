@@ -32,8 +32,17 @@
         <td class="ns-second-col">{{ wrong_picks_count.get(participant.id, 0) }}</td>
         {% for week, week_picks in all_picks.items() %}
         {% set cell = week_picks.get(participant.id, {}) %}
-        <td class="{% if cell.get('is_correct') is true %}ns-correct{% elif cell.get('is_correct') is false %}ns-incorrect{% else %}ns-nopick{% endif %}">
-          {{ cell.get('team', '') }}
+        <td class="{% if cell.get('two_pick') %}ns-two-pick-cell{% endif %}{% if cell.get('is_correct') is true %} ns-correct{% elif cell.get('is_correct') is false %} ns-incorrect{% else %} ns-nopick{% endif %}">
+          {% if cell.get('two_pick') %}
+            {% for item in cell.get('teams', []) %}
+            <div class="ns-two-pick-line{% if item.is_correct is true %} ns-correct{% elif item.is_correct is false %} ns-incorrect{% endif %}">
+              <span class="ns-two-pick-slot">{{ item.slot }}</span>
+              {{ item.team or "—" }}
+            </div>
+            {% endfor %}
+          {% else %}
+            {{ cell.get('team', '') }}
+          {% endif %}
         </td>
         {% endfor %}
       </tr>

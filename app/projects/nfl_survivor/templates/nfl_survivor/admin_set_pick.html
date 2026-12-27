@@ -10,6 +10,9 @@
   {{ form.participant_id() }}
   <label>{{ form.week.label.text }}</label>
   {{ form.week() }}
+  <label>{{ form.slot.label.text }}</label>
+  {{ form.slot() }}
+  <p class="ns-help-text">Pick 2 is only used in a two-pick week. Pick 1 is the normal weekly pick.</p>
   <label>{{ form.team.label.text }}</label>
   {{ form.team() }}
   {{ form.submit() }}

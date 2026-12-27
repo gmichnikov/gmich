@@ -13,8 +13,13 @@ from app.projects.nfl_survivor.models import (
     NflSurvivorPick,
     NflSurvivorSeason,
     NflSurvivorSpread,
+    NflSurvivorWeekSetting,
     NflSurvivorWeeklyResult,
 )
+
+PICK_SLOT_1 = 1
+PICK_SLOT_2 = 2
+PICK_SLOTS = (PICK_SLOT_1, PICK_SLOT_2)
 
 EASTERN = pytz.timezone("US/Eastern")
 UTC = pytz.UTC
@@ -147,6 +152,151 @@ def is_week_picks_revealed(season, week, when=None):
 
 def is_week_pickable(season, week):
     return datetime.now(EASTERN) < get_week_pick_lock_time(season, week)
+
+
+def pick_slot_label(slot, two_pick=False):
+    if not two_pick:
+        return "Pick"
+    return f"Pick {slot}"
+
+
+def is_two_pick_week(season, week):
+    if not season or getattr(season, "id", None) is None or week is None:
+        return False
+    row = NflSurvivorWeekSetting.query.filter_by(
+        season_id=season.id, week=week, two_pick=True
+    ).first()
+    return row is not None
+
+
+def two_pick_weeks_for_season(season):
+    if not season:
+        return set()
+    rows = NflSurvivorWeekSetting.query.filter_by(
+        season_id=season.id, two_pick=True
+    ).all()
+    return {row.week for row in rows}
+
+
+def required_pick_slots(season, week):
+    if is_two_pick_week(season, week):
+        return PICK_SLOTS
+    return (PICK_SLOT_1,)
+
+
+def picks_required_for_week(season, week):
+    return len(required_pick_slots(season, week))
+
+
+def pick_slot_value(pick):
+    slot = getattr(pick, "slot", None)
+    if slot in PICK_SLOTS:
+        return slot
+    return PICK_SLOT_1
+
+
+def picks_by_slot(picks):
+    by_slot = {}
+    for pick in picks:
+        by_slot[pick_slot_value(pick)] = pick
+    return by_slot
+
+
+def entry_week_picks(participant_id, week):
+    picks = NflSurvivorPick.query.filter_by(
+        participant_id=participant_id, week=week
+    ).all()
+    return picks_by_slot(picks)
+
+
+def week_picks_complete(picks_for_week, season, week):
+    by_slot = (
+        picks_for_week
+        if isinstance(picks_for_week, dict)
+        else picks_by_slot(picks_for_week)
+    )
+    return all(slot in by_slot for slot in required_pick_slots(season, week))
+
+
+def get_week_first_kickoff(season, week):
+    """Earliest kickoff for `week`, or None if the schedule is not loaded."""
+    rows = NflSurvivorGame.query.filter_by(season_id=season.id, week=week).all()
+    kickoffs = [_kickoff_utc(row.kickoff) for row in rows if row.kickoff]
+    kickoffs = [kickoff for kickoff in kickoffs if kickoff is not None]
+    if not kickoffs:
+        return None
+    return min(kickoffs)
+
+
+def two_pick_enable_status(season, week, when=None):
+    """
+    Whether admin can turn `week` into a two-pick week.
+
+    Returns dict with keys: already_enabled, can_enable, reason.
+    """
+    if week < 1 or week > season.max_weeks:
+        return {
+            "already_enabled": False,
+            "can_enable": False,
+            "reason": "invalid_week",
+        }
+    if is_two_pick_week(season, week):
+        return {
+            "already_enabled": True,
+            "can_enable": False,
+            "reason": "already_enabled",
+        }
+
+    current_week = get_current_pick_week(season)
+    if week < current_week:
+        return {
+            "already_enabled": False,
+            "can_enable": False,
+            "reason": "week_started",
+        }
+    if week > current_week:
+        return {
+            "already_enabled": False,
+            "can_enable": True,
+            "reason": None,
+        }
+
+    first_kickoff = get_week_first_kickoff(season, week)
+    if first_kickoff is None:
+        return {
+            "already_enabled": False,
+            "can_enable": False,
+            "reason": "no_schedule",
+        }
+
+    now = when or datetime.now(UTC)
+    if now.tzinfo is None:
+        now = UTC.localize(now)
+    else:
+        now = now.astimezone(UTC)
+    if now >= first_kickoff:
+        return {
+            "already_enabled": False,
+            "can_enable": False,
+            "reason": "week_started",
+        }
+    return {
+        "already_enabled": False,
+        "can_enable": True,
+        "reason": None,
+    }
+
+
+TWO_PICK_ENABLE_REASON_LABELS = {
+    "already_enabled": "Already a two-pick week",
+    "week_started": "The first game of this week has already started",
+    "no_schedule": "Fetch the schedule first so kickoff times are known",
+    "invalid_week": "Choose a valid week",
+}
+
+
+def two_pick_enable_reason_label(reason):
+    return TWO_PICK_ENABLE_REASON_LABELS.get(reason, reason or "")
 
 
 def is_join_open(season):
@@ -369,6 +519,16 @@ def teams_with_opponents(season, week):
         names.add(spread.home_team)
         names.add(spread.road_team)
     return names
+
+
+def used_team_ids_for_slot(picks, week, slot):
+    """Teams this entry cannot use for `slot` in `week`."""
+    used = []
+    for pick in picks:
+        pick_slot = pick_slot_value(pick)
+        if pick.week != week or pick_slot != slot:
+            used.append(pick.team)
+    return used
 
 
 def teams_available_for_week(season, week, picked_team_ids):
@@ -651,7 +811,7 @@ def build_entry_pick_history(season, participant):
     team_lookup = load_nfl_teams_as_dict()
     picks = (
         NflSurvivorPick.query.filter_by(participant_id=participant.id)
-        .order_by(NflSurvivorPick.week.asc())
+        .order_by(NflSurvivorPick.week.asc(), NflSurvivorPick.slot.asc())
         .all()
     )
     if not picks:
@@ -680,6 +840,7 @@ def build_entry_pick_history(season, participant):
         (result.week, result.team): result.result for result in weekly_results
     }
 
+    two_pick_weeks = two_pick_weeks_for_season(season)
     history = []
     for pick in picks:
         team_name = team_lookup.get(pick.team, pick.team)
@@ -687,9 +848,14 @@ def build_entry_pick_history(season, participant):
         opponent = matchup.get("opponent")
         spread_display = format_team_spread(matchup.get("spread"))
         result = result_by_week_team.get((pick.week, pick.team))
+        slot = pick_slot_value(pick)
+        two_pick = pick.week in two_pick_weeks
         history.append(
             {
                 "week": pick.week,
+                "slot": slot,
+                "slot_label": pick_slot_label(slot, two_pick=two_pick),
+                "two_pick": two_pick,
                 "team_name": team_name,
                 "opponent": opponent,
                 "spread_display": spread_display,
@@ -704,4 +870,53 @@ def build_entry_pick_history(season, participant):
             }
         )
     return history
+
+
+def build_week_pick_cell(picks_for_week, team_lookup, two_pick=False):
+    """Standings/admin cell for one entry-week, including both slots."""
+    by_slot = picks_by_slot(picks_for_week)
+    slots = PICK_SLOTS if two_pick else (PICK_SLOT_1,)
+    teams = []
+    for slot in slots:
+        pick = by_slot.get(slot)
+        if not pick:
+            if two_pick:
+                teams.append(
+                    {
+                        "slot": slot,
+                        "slot_label": pick_slot_label(slot, two_pick=True),
+                        "team": "",
+                        "is_correct": None,
+                    }
+                )
+            continue
+        teams.append(
+            {
+                "slot": slot,
+                "slot_label": pick_slot_label(slot, two_pick=two_pick),
+                "team": team_lookup.get(pick.team, pick.team),
+                "is_correct": pick.is_correct,
+            }
+        )
+
+    filled = [row for row in teams if row["team"]]
+    correctness = [row["is_correct"] for row in filled]
+    if not filled:
+        cell_correct = None
+    elif any(value is False for value in correctness):
+        cell_correct = False
+    elif all(value is True for value in correctness) and (
+        not two_pick or len(filled) == 2
+    ):
+        cell_correct = True
+    else:
+        cell_correct = None
+
+    return {
+        "team": " / ".join(row["team"] for row in filled),
+        "teams": teams,
+        "is_correct": cell_correct,
+        "two_pick": two_pick,
+        "complete": (len(filled) == 2) if two_pick else bool(filled),
+    }
 

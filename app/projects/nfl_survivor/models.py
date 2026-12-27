@@ -49,6 +49,12 @@ class NflSurvivorSeason(db.Model):
         lazy=True,
         cascade="all, delete-orphan",
     )
+    week_settings = db.relationship(
+        "NflSurvivorWeekSetting",
+        backref="season",
+        lazy=True,
+        cascade="all, delete-orphan",
+    )
 
     def __repr__(self):
         return f"<NflSurvivorSeason {self.year}>"
@@ -89,7 +95,7 @@ class NflSurvivorPick(db.Model):
     __tablename__ = "nfl_survivor_picks"
     __table_args__ = (
         db.UniqueConstraint(
-            "participant_id", "week", name="uq_nfl_survivor_pick"
+            "participant_id", "week", "slot", name="uq_nfl_survivor_pick_slot"
         ),
     )
 
@@ -101,11 +107,38 @@ class NflSurvivorPick(db.Model):
         db.Integer, db.ForeignKey("nfl_survivor_participants.id"), nullable=False
     )
     week = db.Column(db.Integer, nullable=False)
+    slot = db.Column(
+        db.Integer, nullable=False, default=1, server_default="1"
+    )
     team = db.Column(db.String(64), nullable=False)
     is_correct = db.Column(db.Boolean, nullable=True)
 
     def __repr__(self):
-        return f"<NflSurvivorPick week={self.week} team={self.team}>"
+        return f"<NflSurvivorPick week={self.week} slot={self.slot} team={self.team}>"
+
+
+class NflSurvivorWeekSetting(db.Model):
+    """Per-week pool rules. two_pick stays on once enabled."""
+
+    __tablename__ = "nfl_survivor_week_settings"
+    __table_args__ = (
+        db.UniqueConstraint(
+            "season_id", "week", name="uq_nfl_survivor_week_setting"
+        ),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    season_id = db.Column(
+        db.Integer, db.ForeignKey("nfl_survivor_seasons.id"), nullable=False
+    )
+    week = db.Column(db.Integer, nullable=False)
+    two_pick = db.Column(db.Boolean, nullable=False, default=False)
+    enabled_at = db.Column(db.DateTime, nullable=True)
+
+    def __repr__(self):
+        return (
+            f"<NflSurvivorWeekSetting week={self.week} two_pick={self.two_pick}>"
+        )
 
 
 class NflSurvivorWeeklyResult(db.Model):

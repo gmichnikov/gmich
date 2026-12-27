@@ -1,0 +1,104 @@
+{% extends "nfl_survivor/layout.html" %}
+
+{% block ns_title %}Two-pick weeks{% endblock %}
+
+{% block ns_content %}
+<h1 class="ns-card-title">Two-pick weeks</h1>
+<p class="ns-help-text">
+  Turn a week into a two-pick week before that week's first kickoff.
+  Once enabled, it cannot be turned off. Each alive entry must make two picks,
+  and both picks count as losses if they miss.
+</p>
+
+<div class="ns-table-scroll">
+  <table class="ns-admin-table">
+    <thead>
+      <tr>
+        <th class="ns-col-text">Week</th>
+        <th class="ns-col-text">Status</th>
+        <th class="ns-col-text">Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in week_rows %}
+      <tr>
+        <td class="ns-col-text">
+          {{ row.label }}
+          {% if row.is_current %}<span class="ns-help-text"> · current</span>{% endif %}
+        </td>
+        <td class="ns-col-text">
+          {% if row.already_enabled %}
+          Two-pick week
+          {% elif row.can_enable %}
+          One-pick week
+          {% else %}
+          {{ row.reason_label }}
+          {% endif %}
+        </td>
+        <td class="ns-col-text">
+          {% if row.can_enable %}
+          <button type="button"
+                  class="ns-btn ns-btn-secondary ns-btn-small"
+                  data-ns-two-pick-open
+                  data-ns-two-pick-week="{{ row.week }}"
+                  data-ns-two-pick-label="{{ row.label }}">
+            Make two-pick
+          </button>
+          {% elif row.already_enabled %}
+          Enabled
+          {% else %}
+          —
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<dialog class="ns-dialog" id="ns-two-pick-dialog" aria-labelledby="ns-two-pick-dialog-title">
+  <form method="post" class="ns-form ns-add-entry-dialog-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="week_number" id="ns-two-pick-week" value="">
+    <input type="hidden" name="confirm" value="ENABLE">
+    <h2 class="ns-dialog-title" id="ns-two-pick-dialog-title">Turn on a two-pick week?</h2>
+    <p class="ns-dialog-text" id="ns-two-pick-dialog-text">
+      Each alive entry will need two picks this week. Both picks count.
+      This cannot be undone.
+    </p>
+    <div class="ns-dialog-actions">
+      <button type="button" class="ns-btn ns-btn-secondary" data-ns-dialog-close>Cancel</button>
+      <button type="submit" class="ns-btn ns-btn-primary">Confirm and enable</button>
+    </div>
+  </form>
+</dialog>
+{% endblock %}
+
+{% block ns_scripts %}
+<script>
+(function () {
+  var dialog = document.getElementById("ns-two-pick-dialog");
+  var weekInput = document.getElementById("ns-two-pick-week");
+  var text = document.getElementById("ns-two-pick-dialog-text");
+  if (!dialog || !weekInput) return;
+
+  document.querySelectorAll("[data-ns-two-pick-open]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var week = btn.getAttribute("data-ns-two-pick-week");
+      var label = btn.getAttribute("data-ns-two-pick-label") || ("Week " + week);
+      weekInput.value = week;
+      if (text) {
+        text.textContent = label + ": each alive entry will need two picks. Both picks count. This cannot be undone.";
+      }
+      dialog.showModal();
+    });
+  });
+
+  dialog.querySelectorAll("[data-ns-dialog-close]").forEach(function (el) {
+    el.addEventListener("click", function () {
+      dialog.close();
+    });
+  });
+})();
+</script>
+{% endblock %}

@@ -22,7 +22,12 @@
   </select>
 </form>
 
-{% if last_game.found %}
+{% if two_pick_blocked %}
+<p class="ns-help-text ns-auto-pick-warning">
+  Week {{ selected_week }} is a two-pick week. Auto pick is off.
+  Everyone still alive is expected to make both picks.
+</p>
+{% elif last_game.found %}
 <div class="ns-auto-pick-game">
   <span class="ns-pick-current-label">Last game</span>
   <strong class="ns-auto-pick-game-matchup">
@@ -57,13 +62,16 @@
 </p>
 {% endif %}
 
+{% if not two_pick_blocked %}
 <p class="ns-help-text">
   {{ assignment_count }} to assign
   · {{ already_picked_count }} already picked
   · {{ eliminated_count }} eliminated
 </p>
+{% endif %}
 
-{% if preview_rows %}
+{% if two_pick_blocked %}
+{% elif preview_rows %}
 <div class="ns-table-scroll">
   <table class="ns-admin-table">
     <thead>

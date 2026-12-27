@@ -12,6 +12,7 @@ from wtforms.validators import DataRequired, Length, Optional
 
 class TeamSelectionForm(FlaskForm):
     week = HiddenField("Week")
+    slot = HiddenField("Slot")
     team_choice = SelectField("Select an NFL Team", choices=[])
     submit = SubmitField("Submit pick")
 
@@ -35,6 +36,7 @@ class RenameEntryForm(FlaskForm):
 class AdminSetPickForm(FlaskForm):
     participant_id = SelectField("Entry", coerce=int, choices=[])
     week = SelectField("Week", choices=[])
+    slot = SelectField("Pick", choices=[("1", "Pick 1"), ("2", "Pick 2")])
     team = SelectField("Team", choices=[])
     submit = SubmitField("Set Pick")
 

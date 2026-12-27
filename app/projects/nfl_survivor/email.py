@@ -13,7 +13,9 @@ def _entry_text(entry, last_week):
         lines.append("This entry is out (2 losses).")
     lines.append(f"Losses: {entry['losses']}")
     if last_week:
-        if entry["last_week_team"]:
+        if entry.get("last_week_summary"):
+            lines.append(f"Week {last_week}: {entry['last_week_summary']}")
+        elif entry["last_week_team"]:
             lines.append(
                 f"Week {last_week}: {entry['last_week_team']} — {entry['last_week_outcome']}"
             )
@@ -21,7 +23,13 @@ def _entry_text(entry, last_week):
             lines.append(f"Week {last_week}: no pick")
     if entry["status"] == "alive":
         if entry["needs_pick"]:
-            lines.append("This week: no pick yet")
+            summary = entry.get("this_week_summary")
+            if summary and entry.get("two_pick"):
+                lines.append(f"This week: {summary}")
+            else:
+                lines.append("This week: no pick yet")
+        elif entry.get("this_week_summary"):
+            lines.append(f"This week: {entry['this_week_summary']}")
         elif entry["this_week_team"]:
             lines.append(f"This week: {entry['this_week_team']}")
         else:
@@ -39,7 +47,12 @@ def _entry_html(entry, last_week):
         )
     bits.append(f'<p style="margin:0 0 4px 0;">Losses: {entry["losses"]}</p>')
     if last_week:
-        if entry["last_week_team"]:
+        if entry.get("last_week_summary"):
+            summary = html.escape(entry["last_week_summary"])
+            bits.append(
+                f'<p style="margin:0 0 4px 0;">Week {last_week}: {summary}</p>'
+            )
+        elif entry["last_week_team"]:
             team = html.escape(entry["last_week_team"])
             outcome = html.escape(entry["last_week_outcome"] or "")
             bits.append(
@@ -51,9 +64,20 @@ def _entry_html(entry, last_week):
             )
     if entry["status"] == "alive":
         if entry["needs_pick"]:
+            summary = entry.get("this_week_summary")
+            if summary and entry.get("two_pick"):
+                bits.append(
+                    '<p style="margin:0;font-weight:600;color:#d50a0a;">'
+                    f"This week: {html.escape(summary)}</p>"
+                )
+            else:
+                bits.append(
+                    '<p style="margin:0;font-weight:600;color:#d50a0a;">'
+                    "This week: no pick yet</p>"
+                )
+        elif entry.get("this_week_summary"):
             bits.append(
-                '<p style="margin:0;font-weight:600;color:#d50a0a;">'
-                "This week: no pick yet</p>"
+                f'<p style="margin:0;">This week: {html.escape(entry["this_week_summary"])}</p>'
             )
         elif entry["this_week_team"]:
             team = html.escape(entry["this_week_team"])
@@ -165,7 +189,9 @@ Change your reminder day (or turn emails off) in the NFL Survivor header after y
     return True
 
 
-def send_sunday_nudge_email(user, week, *, missing_names, list_entries, bcc=None):
+def send_sunday_nudge_email(
+    user, week, *, missing_names, list_entries, bcc=None, two_pick=False
+):
     """Mandatory Sunday missing-pick email. Raises on Mailgun failure."""
     from app.projects.nfl_survivor.sunday_nudge import (
         sunday_nudge_html,
@@ -177,12 +203,12 @@ def send_sunday_nudge_email(user, week, *, missing_names, list_entries, bcc=None
     pick_url = f"{base_url}/nfl-survivor/pick"
     send_email(
         to_email=user.email,
-        subject=sunday_nudge_subject(week),
+        subject=sunday_nudge_subject(week, two_pick=two_pick),
         text_content=sunday_nudge_text(
-            week, pick_url, missing_names, list_entries
+            week, pick_url, missing_names, list_entries, two_pick=two_pick
         ),
         html_content=sunday_nudge_html(
-            week, pick_url, missing_names, list_entries
+            week, pick_url, missing_names, list_entries, two_pick=two_pick
         ),
         from_name="NFL Survivor",
         bcc=bcc,

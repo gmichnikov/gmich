@@ -330,6 +330,7 @@ def create_app():
         NflSurvivorSpread,
         NflSurvivorGame,
         NflSurvivorEmailPref,
+        NflSurvivorWeekSetting,
     )
     from app.projects.baseball_lineup.models import (
         BluTeam,

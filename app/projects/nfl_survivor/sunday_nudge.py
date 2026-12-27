@@ -14,7 +14,13 @@ from app import db
 from app.models import LogEntry
 from app.projects.nfl_survivor.log import PROJECT, log_nfl_survivor
 from app.projects.nfl_survivor.models import NflSurvivorParticipant, NflSurvivorPick
-from app.projects.nfl_survivor.utils import EASTERN, get_active_season, get_current_pick_week
+from app.projects.nfl_survivor.utils import (
+    EASTERN,
+    get_active_season,
+    get_current_pick_week,
+    is_two_pick_week,
+    week_picks_complete,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -43,13 +49,22 @@ def sunday_nudge_already_logged(descriptions, season_name, week):
     return any((description or "").startswith(prefix) for description in descriptions)
 
 
-def sunday_nudge_subject(week):
+def sunday_nudge_subject(week, two_pick=False):
+    if two_pick:
+        return f"NFL Survivor — you still need Week {week} picks"
     return f"NFL Survivor — you still need a Week {week} pick"
 
 
-def sunday_nudge_text(week, pick_url, missing_names, list_entries):
+def sunday_nudge_text(week, pick_url, missing_names, list_entries, two_pick=False):
+    if two_pick:
+        intro = (
+            f"You still need to finish your NFL Survivor picks for week {week}. "
+            "This is a two-pick week."
+        )
+    else:
+        intro = f"You have not submitted an NFL Survivor pick for week {week}."
     lines = [
-        f"You have not submitted an NFL Survivor pick for week {week}.",
+        intro,
         "",
     ]
     if list_entries and missing_names:
@@ -60,7 +75,7 @@ def sunday_nudge_text(week, pick_url, missing_names, list_entries):
     return "\n".join(lines)
 
 
-def sunday_nudge_html(week, pick_url, missing_names, list_entries):
+def sunday_nudge_html(week, pick_url, missing_names, list_entries, two_pick=False):
     names_html = ""
     if list_entries and missing_names:
         items = "".join(
@@ -82,7 +97,7 @@ def sunday_nudge_html(week, pick_url, missing_names, list_entries):
     <div class="ns-mail-container">
         <h2 style="margin:0 0 12px 0;color:#013369;">NFL Survivor</h2>
         <p style="margin:0 0 16px 0;">
-            You have not submitted a pick for week {week}.
+            {"You still need to finish your picks for week " + str(week) + ". This is a two-pick week." if two_pick else "You have not submitted a pick for week " + str(week) + "."}
         </p>
         {names_html}
         <p style="margin:24px 0 8px 0;">
@@ -101,7 +116,12 @@ def sunday_nudge_html(week, pick_url, missing_names, list_entries):
 
 
 def missing_entry_names(
-    entries, picks_by_entry, wrong_counts, current_week, pick_week_open
+    entries,
+    picks_by_entry,
+    wrong_counts,
+    current_week,
+    pick_week_open,
+    season=None,
 ):
     """Display names of alive entries that still need a pick this week."""
     if not pick_week_open:
@@ -111,7 +131,11 @@ def missing_entry_names(
         if wrong_counts.get(entry.id, 0) >= 2:
             continue
         entry_picks = picks_by_entry.get(entry.id, [])
-        if any(pick.week == current_week for pick in entry_picks):
+        week_picks = [pick for pick in entry_picks if pick.week == current_week]
+        if season is not None:
+            if week_picks_complete(week_picks, season, current_week):
+                continue
+        elif week_picks:
             continue
         missing.append(entry.display_name)
     return missing
@@ -124,6 +148,7 @@ def collect_nudge_recipients(
     current_week,
     pick_week_open,
     users_by_id,
+    season=None,
 ):
     """
     Unique users with at least one alive entry and no pick this week.
@@ -144,6 +169,7 @@ def collect_nudge_recipients(
             wrong_counts,
             current_week,
             pick_week_open,
+            season=season,
         )
         if not missing_names:
             continue
@@ -266,6 +292,7 @@ def run_sunday_nudge(*, when=None, dry_run=False):
         week,
         data["pick_week_open"],
         data["users_by_id"],
+        season=season,
     )
     result["skipped_unverified"] = skipped_unverified
     result["recipients"] = len(recipients)
@@ -286,6 +313,7 @@ def run_sunday_nudge(*, when=None, dry_run=False):
                 missing_names=row["missing_names"],
                 list_entries=row["list_entries"],
                 bcc=_admin_bcc(row["email"]),
+                two_pick=is_two_pick_week(season, week),
             )
             sent_emails.append(row["email"])
         except Exception:

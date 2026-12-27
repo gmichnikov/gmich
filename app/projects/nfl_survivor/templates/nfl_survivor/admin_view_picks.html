@@ -5,7 +5,8 @@
 {% block ns_content %}
 <h1 class="ns-card-title">This week's picks</h1>
 <p class="ns-card-subtitle">
-  Week {{ week }} — {{ needs_pick_count }} of {{ alive_count }} still need a pick.
+  Week {{ week }}{% if two_pick %} · two-pick week{% endif %} —
+  {{ needs_pick_count }} of {{ alive_count }} still need a pick.
 </p>
 
 {% if picks %}
@@ -65,10 +66,17 @@
           {% if row.eliminated %}hidden{% endif %}>
         <td class="ns-col-text">{{ row.name }}</td>
         <td class="ns-col-text{% if row.needs_pick %} ns-not-picked-cell{% elif row.is_correct is true %} ns-correct{% elif row.is_correct is false %} ns-incorrect{% endif %}">
-          {% if row.needs_pick %}
-          <span class="ns-not-picked-badge">Not picked</span>
-          {% elif row.eliminated and row.team_name == "Not Picked" %}
+          {% if row.eliminated and row.team_name == "Not Picked" %}
           Out
+          {% elif two_pick %}
+            {% for item in row.cell.teams %}
+            <div class="ns-two-pick-line{% if item.is_correct is true %} ns-correct{% elif item.is_correct is false %} ns-incorrect{% endif %}">
+              <span class="ns-two-pick-slot">{{ item.slot }}</span>
+              {% if item.team %}{{ item.team }}{% else %}<span class="ns-not-picked-badge">Not picked</span>{% endif %}
+            </div>
+            {% endfor %}
+          {% elif row.needs_pick %}
+          <span class="ns-not-picked-badge">Not picked</span>
           {% else %}
           {{ row.team_name }}
           {% endif %}

@@ -10,7 +10,9 @@
 <ul class="ns-my-picks-list">
   {% for row in pick_history %}
   <li class="ns-my-pick-item{% if row.is_correct %} ns-my-pick-correct{% elif row.is_correct is not none and not row.is_correct %} ns-my-pick-incorrect{% endif %}">
-    <div class="ns-my-pick-week">Week {{ row.week }}</div>
+    <div class="ns-my-pick-week">
+      Week {{ row.week }}{% if row.two_pick %} · {{ row.slot_label }}{% endif %}
+    </div>
     <div class="ns-my-pick-team">{{ row.pick_label }}</div>
     {% if row.outcome %}
     <div class="ns-my-pick-outcome">{{ row.outcome }}</div>

@@ -26,6 +26,7 @@ from app.projects.nfl_survivor.models import (
     NflSurvivorPick,
     NflSurvivorSeason,
     NflSurvivorSpread,
+    NflSurvivorWeekSetting,
     NflSurvivorWeeklyResult,
 )
 from app.projects.nfl_survivor.results import (
@@ -36,18 +37,23 @@ from app.projects.nfl_survivor.utils import (
     UTC,
     ACTIVE_ENTRY_SESSION_KEY,
     REMINDER_WEEKDAY_LABELS,
+    PICK_SLOT_1,
+    PICK_SLOT_2,
     build_entry_pick_history,
+    build_week_pick_cell,
     calculate_game_week,
     clear_active_entry,
     default_entry_name_for_user,
     entry_log_description,
     auto_pick_reason_label,
     choose_last_game_auto_pick,
+    entry_week_picks,
     format_week_choice_label,
     get_active_season,
     get_current_pick_week,
     get_user_entries,
     is_join_open,
+    is_two_pick_week,
     is_week_picks_revealed,
     is_pick_correct,
     is_scheduled_spreads_day,
@@ -64,12 +70,21 @@ from app.projects.nfl_survivor.utils import (
     participant_correct_picks_count,
     participant_is_eliminated,
     participant_wrong_picks_count,
+    pick_slot_label,
+    pick_slot_value,
+    picks_by_slot,
     reminder_weekday_choices,
+    required_pick_slots,
     resolve_active_entry,
     set_active_entry,
     teams_available_for_week,
     team_pick_choices,
+    two_pick_enable_reason_label,
+    two_pick_enable_status,
+    two_pick_weeks_for_season,
+    used_team_ids_for_slot,
     validate_entry_name,
+    week_picks_complete,
 )
 
 EASTERN = pytz.timezone("US/Eastern")
@@ -203,6 +218,33 @@ def _apply_payment_updates(season, participants):
         flash("Payment status updated.")
     else:
         flash("No changes to save.")
+
+
+def _parse_pick_slot(raw_slot, season, week):
+    try:
+        slot = int(raw_slot)
+    except (TypeError, ValueError):
+        slot = PICK_SLOT_1
+    if slot not in required_pick_slots(season, week):
+        return None
+    return slot
+
+
+def _slot_pick_form(season, week, slot, available_teams, existing_pick=None):
+    form = TeamSelectionForm()
+    form.team_choice.choices = team_pick_choices(season, week, available_teams)
+    form.week.data = str(week)
+    form.slot.data = str(slot)
+    two_pick = is_two_pick_week(season, week)
+    label = pick_slot_label(slot, two_pick=two_pick)
+    if existing_pick:
+        form.team_choice.data = existing_pick.team
+        form.submit.label.text = f"Update {label.lower()}" if two_pick else "Update pick"
+        form.team_choice.label.text = "Change to"
+    elif two_pick:
+        form.submit.label.text = f"Submit {label.lower()}"
+        form.team_choice.label.text = label
+    return form
 
 
 def _spread_favored_class(spread_value):
@@ -445,35 +487,36 @@ def pick():
         participant_id=entry.id
     ).all()
     team_lookup = load_nfl_teams_as_dict()
-
-    picked_teams_other_weeks = [
-        p.team for p in previous_picks if p.week != selected_week
-    ]
-
-    existing_pick_for_week = NflSurvivorPick.query.filter_by(
-        participant_id=entry.id, week=selected_week
-    ).first()
-    pick_locked = (
-        existing_pick_for_week is not None
-        and is_team_kickoff_locked(season, selected_week, existing_pick_for_week.team)
-    )
-
-    available_teams = teams_available_for_week(
-        season, selected_week, picked_teams_other_weeks
-    )
+    two_pick = is_two_pick_week(season, selected_week)
+    required_slots = required_pick_slots(season, selected_week)
 
     form = TeamSelectionForm()
-    form.team_choice.choices = team_pick_choices(
-        season, selected_week, available_teams
-    )
-    form.week.data = str(selected_week)
+    if request.method == "POST":
+        try:
+            posted_week = int(request.form.get("week", selected_week))
+        except (TypeError, ValueError):
+            posted_week = selected_week
+        posted_slot = _parse_pick_slot(
+            request.form.get("slot", PICK_SLOT_1), season, posted_week
+        ) or PICK_SLOT_1
+        posted_used = used_team_ids_for_slot(
+            previous_picks, posted_week, posted_slot
+        )
+        form.team_choice.choices = team_pick_choices(
+            season,
+            posted_week,
+            teams_available_for_week(season, posted_week, posted_used),
+        )
 
     if form.validate_on_submit() and not entry_eliminated:
         week_num = int(form.week.data)
-        picked_for_week = [
-            p.team for p in previous_picks if p.week != week_num
-        ]
-        allowed_teams = teams_available_for_week(season, week_num, picked_for_week)
+        slot = _parse_pick_slot(form.slot.data, season, week_num)
+        if slot is None:
+            _set_inline_error("That pick slot is not valid for this week.")
+            return redirect(url_for("nfl_survivor.pick", week=week_num))
+
+        used_ids = used_team_ids_for_slot(previous_picks, week_num, slot)
+        allowed_teams = teams_available_for_week(season, week_num, used_ids)
         allowed_ids = {t[0] for t in allowed_teams}
 
         if form.team_choice.data not in allowed_ids:
@@ -489,17 +532,23 @@ def pick():
             return redirect(url_for("nfl_survivor.pick", week=week_num))
 
         existing_pick = NflSurvivorPick.query.filter_by(
-            participant_id=entry.id, week=week_num
+            participant_id=entry.id, week=week_num, slot=slot
         ).first()
+        slot_label = pick_slot_label(slot, two_pick=is_two_pick_week(season, week_num))
         if existing_pick and is_team_kickoff_locked(
             season, week_num, existing_pick.team
         ):
-            _set_inline_error("Your pick for this week is locked — that game has started.")
+            _set_inline_error(
+                f"Your {slot_label.lower()} for this week is locked — that game has started."
+            )
             return redirect(url_for("nfl_survivor.pick", week=week_num))
 
         team_lookup_for_log = load_nfl_teams_as_dict()
         team_name = team_lookup_for_log.get(
             form.team_choice.data, form.team_choice.data
+        )
+        slot_phrase = (
+            f" {slot_label.lower()}" if is_two_pick_week(season, week_num) else " pick"
         )
         if existing_pick:
             old_team_name = team_lookup_for_log.get(
@@ -507,13 +556,13 @@ def pick():
             )
             if existing_pick.team != form.team_choice.data:
                 pick_description = (
-                    f"{current_user.full_name} changed week {week_num} pick from "
+                    f"{current_user.full_name} changed week {week_num}{slot_phrase} from "
                     f"{old_team_name} to {team_name} for {entry_log_description(entry)} "
                     f"({season.name})"
                 )
             else:
                 pick_description = (
-                    f"{current_user.full_name} kept week {week_num} pick: "
+                    f"{current_user.full_name} kept week {week_num}{slot_phrase}: "
                     f"{team_name} for {entry_log_description(entry)} ({season.name})"
                 )
             existing_pick.team = form.team_choice.data
@@ -523,12 +572,13 @@ def pick():
                     season_id=season.id,
                     participant_id=entry.id,
                     week=week_num,
+                    slot=slot,
                     team=form.team_choice.data,
                 )
             )
             pick_description = (
-                f"{current_user.full_name} picked {team_name} for week {week_num} "
-                f"for {entry_log_description(entry)} ({season.name})"
+                f"{current_user.full_name} picked {team_name} for week {week_num}"
+                f"{slot_phrase} for {entry_log_description(entry)} ({season.name})"
             )
 
         log_nfl_survivor("Pick", pick_description)
@@ -536,19 +586,59 @@ def pick():
         return redirect(url_for("nfl_survivor.pick", week=week_num))
 
     week_closed = not is_week_pickable(season, selected_week)
-
-    if not form.is_submitted() and existing_pick_for_week:
-        form.team_choice.data = existing_pick_for_week.team
-
-    updating_pick = (
-        existing_pick_for_week is not None
-        and not pick_locked
-        and not week_closed
-        and not entry_eliminated
+    week_picks = picks_by_slot(
+        [pick for pick in previous_picks if pick.week == selected_week]
     )
-    if updating_pick:
-        form.submit.label.text = "Update pick"
-        form.team_choice.label.text = "Change to"
+    slot_cards = []
+    any_open_submit = False
+    any_updating = False
+    for slot in required_slots:
+        existing_pick = week_picks.get(slot)
+        pick_locked = (
+            existing_pick is not None
+            and is_team_kickoff_locked(season, selected_week, existing_pick.team)
+        )
+        used_ids = used_team_ids_for_slot(previous_picks, selected_week, slot)
+        available_teams = teams_available_for_week(
+            season, selected_week, used_ids
+        )
+        slot_form = _slot_pick_form(
+            season,
+            selected_week,
+            slot,
+            available_teams,
+            existing_pick=existing_pick,
+        )
+        updating_pick = (
+            existing_pick is not None
+            and not pick_locked
+            and not week_closed
+            and not entry_eliminated
+        )
+        can_submit = (
+            not pick_locked and not week_closed and not entry_eliminated
+        )
+        if can_submit:
+            any_open_submit = True
+        if updating_pick:
+            any_updating = True
+        slot_cards.append(
+            {
+                "slot": slot,
+                "label": pick_slot_label(slot, two_pick=two_pick),
+                "form": slot_form,
+                "existing_pick": existing_pick,
+                "picked_team": (
+                    team_lookup.get(existing_pick.team, existing_pick.team)
+                    if existing_pick
+                    else None
+                ),
+                "pick_locked": pick_locked,
+                "available_teams": available_teams,
+                "updating_pick": updating_pick,
+                "can_submit": can_submit,
+            }
+        )
 
     spreads = (
         NflSurvivorSpread.query.filter_by(season_id=season.id, week=selected_week)
@@ -575,17 +665,18 @@ def pick():
     ctx = _season_context(season)
     return render_template(
         "nfl_survivor/pick.html",
-        form=form,
         spreads=spreads,
         last_updated_time=last_updated_time,
         current_week=current_week,
         selected_week=selected_week,
-        existing_pick_for_week=existing_pick_for_week,
-        pick_locked=pick_locked,
         week_closed=week_closed,
-        available_teams=available_teams,
         team_lookup=team_lookup,
         entry_eliminated=entry_eliminated,
+        two_pick=two_pick,
+        slot_cards=slot_cards,
+        week_picks_complete=week_picks_complete(week_picks, season, selected_week),
+        any_open_submit=any_open_submit,
+        any_updating=any_updating,
         **ctx,
     )
 
@@ -640,6 +731,7 @@ def view_picks():
     )
 
     all_picks = {}
+    two_pick_weeks = two_pick_weeks_for_season(season)
     last_possible = min(max(current_week, 1), season.max_weeks)
     for week in range(1, last_possible + 1):
         if not is_week_picks_revealed(season, week):
@@ -648,12 +740,16 @@ def view_picks():
         picks_for_week = NflSurvivorPick.query.filter_by(
             season_id=season.id, week=week
         ).all()
+        picks_by_entry = {}
         for pick in picks_for_week:
-            team_name = team_lookup.get(pick.team, pick.team)
-            all_picks[week][pick.participant_id] = {
-                "team": team_name,
-                "is_correct": pick.is_correct,
-            }
+            picks_by_entry.setdefault(pick.participant_id, []).append(pick)
+        two_pick = week in two_pick_weeks
+        for participant in participants:
+            all_picks[week][participant.id] = build_week_pick_cell(
+                picks_by_entry.get(participant.id, []),
+                team_lookup,
+                two_pick=two_pick,
+            )
 
     ctx = _season_context(season)
     return render_template(
@@ -739,35 +835,52 @@ def admin_set_pick():
         (p.id, p.display_name) for p in participants
     ]
     form.week.choices = [(str(w), str(w)) for w in range(1, season.max_weeks + 1)]
+    form.slot.choices = [("1", "Pick 1"), ("2", "Pick 2")]
     form.team.choices = load_nfl_teams_as_pairs()
 
     if form.validate_on_submit():
         participant_id = form.participant_id.data
         week_num = int(form.week.data)
+        slot = _parse_pick_slot(form.slot.data, season, week_num)
         participant = NflSurvivorParticipant.query.filter_by(
             id=participant_id, season_id=season.id
         ).first()
         if not participant:
             flash("Entry not found.")
             return redirect(url_for("nfl_survivor.admin_set_pick"))
+        if slot is None:
+            flash("Pick 2 is only available in a two-pick week.")
+            return redirect(url_for("nfl_survivor.admin_set_pick"))
 
         existing_pick = NflSurvivorPick.query.filter_by(
-            participant_id=participant_id, week=week_num
+            participant_id=participant_id, week=week_num, slot=slot
         ).first()
+        other_slot_pick = NflSurvivorPick.query.filter_by(
+            participant_id=participant_id,
+            week=week_num,
+            slot=PICK_SLOT_2 if slot == PICK_SLOT_1 else PICK_SLOT_1,
+        ).first()
+        if other_slot_pick and other_slot_pick.team == form.team.data:
+            flash("That entry already has this team in the other pick slot.")
+            return redirect(url_for("nfl_survivor.admin_set_pick"))
+
         team_lookup = load_nfl_teams_as_dict()
         team_name = team_lookup.get(form.team.data, form.team.data)
         entry_label = entry_log_description(participant)
+        two_pick = is_two_pick_week(season, week_num)
+        slot_label = pick_slot_label(slot, two_pick=two_pick)
+        slot_phrase = f" {slot_label.lower()}" if two_pick else " pick"
         if existing_pick:
             old_team_name = team_lookup.get(existing_pick.team, existing_pick.team)
             if existing_pick.team != form.team.data:
                 pick_description = (
-                    f"Admin {current_user.full_name} changed pick for "
+                    f"Admin {current_user.full_name} changed{slot_phrase} for "
                     f"{entry_label} week {week_num} from {old_team_name} "
                     f"to {team_name} ({season.name})"
                 )
             else:
                 pick_description = (
-                    f"Admin {current_user.full_name} set pick for "
+                    f"Admin {current_user.full_name} set{slot_phrase} for "
                     f"{entry_label} week {week_num}: {team_name} ({season.name})"
                 )
             existing_pick.team = form.team.data
@@ -777,11 +890,12 @@ def admin_set_pick():
                     season_id=season.id,
                     participant_id=participant_id,
                     week=week_num,
+                    slot=slot,
                     team=form.team.data,
                 )
             )
             pick_description = (
-                f"Admin {current_user.full_name} set pick for "
+                f"Admin {current_user.full_name} set{slot_phrase} for "
                 f"{entry_label} week {week_num}: {team_name} ({season.name})"
             )
 
@@ -804,27 +918,29 @@ def admin_view_picks():
     current_week = get_current_pick_week(season)
     team_lookup = load_nfl_teams_as_dict()
     participants = _participants_for_season(season)
-    picks_this_week = {
-        pick.participant_id: pick
-        for pick in NflSurvivorPick.query.filter_by(
-            season_id=season.id, week=current_week
-        ).all()
-    }
+    picks_this_week = {}
+    for pick in NflSurvivorPick.query.filter_by(
+        season_id=season.id, week=current_week
+    ).all():
+        picks_this_week.setdefault(pick.participant_id, []).append(pick)
+    two_pick = is_two_pick_week(season, current_week)
 
     picks = []
     for participant in participants:
-        pick = picks_this_week.get(participant.id)
+        entry_picks = picks_this_week.get(participant.id, [])
+        cell = build_week_pick_cell(entry_picks, team_lookup, two_pick=two_pick)
         eliminated = participant_is_eliminated(participant)
-        needs_pick = not eliminated and pick is None
-        team_name = (
-            team_lookup.get(pick.team, "Not Picked") if pick else "Not Picked"
+        needs_pick = not eliminated and not week_picks_complete(
+            entry_picks, season, current_week
         )
+        team_name = cell["team"] or "Not Picked"
         picks.append(
             {
                 "name": participant.display_name,
                 "email": participant.user.email,
                 "team_name": team_name,
-                "is_correct": pick.is_correct if pick else None,
+                "cell": cell,
+                "is_correct": cell["is_correct"],
                 "needs_pick": needs_pick,
                 "eliminated": eliminated,
             }
@@ -841,6 +957,7 @@ def admin_view_picks():
         "nfl_survivor/admin_view_picks.html",
         picks=picks,
         week=current_week,
+        two_pick=two_pick,
         alive_count=alive_count,
         needs_pick_count=sum(1 for row in picks if row["needs_pick"]),
         needs_pick_emails=needs_pick_emails,
@@ -871,11 +988,21 @@ def _admin_week_choices(season):
 
 
 def _auto_pick_preview(season, week):
+    if is_two_pick_week(season, week):
+        return {
+            "two_pick_blocked": True,
+            "last_game": {"found": False, "reason": "two_pick"},
+            "rows": [],
+            "assignments": [],
+            "already_picked_count": 0,
+            "eliminated_count": 0,
+        }
     last_game = last_game_auto_pick_info(season, week)
     rows = []
     assignments = []
     already_picked_count = 0
     eliminated_count = 0
+    two_pick_blocked = False
     for participant in _participants_for_season(season):
         if participant_is_eliminated(participant):
             eliminated_count += 1
@@ -904,6 +1031,7 @@ def _auto_pick_preview(season, week):
         "assignments": assignments,
         "already_picked_count": already_picked_count,
         "eliminated_count": eliminated_count,
+        "two_pick_blocked": two_pick_blocked,
     }
 
 
@@ -928,6 +1056,14 @@ def admin_auto_pick():
             )
 
         preview = _auto_pick_preview(season, week_number)
+        if preview.get("two_pick_blocked"):
+            flash(
+                f"Week {week_number} is a two-pick week. Auto pick is off; "
+                "everyone is expected to make both picks."
+            )
+            return redirect(
+                url_for("nfl_survivor.admin_auto_pick", week=week_number)
+            )
         name_to_id = map_team_names_to_ids()
         assigned = 0
         for row in preview["assignments"]:
@@ -942,6 +1078,7 @@ def admin_auto_pick():
                     season_id=season.id,
                     participant_id=participant.id,
                     week=week_number,
+                    slot=PICK_SLOT_1,
                     team=team_id,
                     is_correct=None,
                 )
@@ -981,6 +1118,7 @@ def admin_auto_pick():
         assignment_count=len(preview["assignments"]),
         already_picked_count=preview["already_picked_count"],
         eliminated_count=preview["eliminated_count"],
+        two_pick_blocked=preview.get("two_pick_blocked", False),
         **ctx,
     )
 
@@ -1225,26 +1363,29 @@ def admin_view_all_picks():
     team_lookup = load_nfl_teams_as_dict()
     picks = NflSurvivorPick.query.filter_by(season_id=season.id).all()
 
-    picks_by_entry = {
-        p.display_name: {
-            week: {"team": "", "is_correct": None}
-            for week in range(1, season.max_weeks + 1)
-        }
-        for p in participants
-    }
+    two_pick_weeks = two_pick_weeks_for_season(season)
+    picks_by_entry_week = {}
     for pick in picks:
-        participant = pick.participant
-        if participant.display_name not in picks_by_entry:
-            continue
-        picks_by_entry[participant.display_name][pick.week] = {
-            "team": team_lookup.get(pick.team, pick.team),
-            "is_correct": pick.is_correct,
-        }
+        picks_by_entry_week.setdefault(
+            (pick.participant_id, pick.week), []
+        ).append(pick)
+
+    picks_by_entry = {}
+    for participant in participants:
+        week_cells = {}
+        for week in range(1, season.max_weeks + 1):
+            week_cells[week] = build_week_pick_cell(
+                picks_by_entry_week.get((participant.id, week), []),
+                team_lookup,
+                two_pick=week in two_pick_weeks,
+            )
+        picks_by_entry[participant.display_name] = week_cells
 
     ctx = _season_context(season)
     return render_template(
         "nfl_survivor/admin_view_all_picks.html",
         picks_by_user=picks_by_entry,
+        two_pick_weeks=two_pick_weeks,
         max_weeks=season.max_weeks,
         **ctx,
     )
@@ -1275,8 +1416,12 @@ def admin_view_participants():
             participant_id=participant.id
         ).all()
         wrong_picks = sum(1 for pick in picks if pick.is_correct is False)
-        has_picked = any(pick.week == current_week for pick in picks)
-        needs_to_pick = wrong_picks < 2 and not has_picked
+        current_week_picks = [
+            pick for pick in picks if pick.week == current_week
+        ]
+        needs_to_pick = wrong_picks < 2 and not week_picks_complete(
+            current_week_picks, season, current_week
+        )
         rows.append(
             {
                 "id": participant.id,
@@ -1370,6 +1515,84 @@ def admin_remove_participant(participant_id):
         participant_name=participant_name,
         picks_count=picks_count,
         participant_id=participant_id,
+        **ctx,
+    )
+
+
+def _two_pick_week_rows(season):
+    current_week = get_current_pick_week(season)
+    rows = []
+    for week in range(1, season.max_weeks + 1):
+        status = two_pick_enable_status(season, week)
+        rows.append(
+            {
+                "week": week,
+                "label": format_week_choice_label(season, week),
+                "already_enabled": status["already_enabled"],
+                "can_enable": status["can_enable"],
+                "reason": status["reason"],
+                "reason_label": two_pick_enable_reason_label(status["reason"]),
+                "is_current": week == current_week,
+            }
+        )
+    return rows
+
+
+@nfl_survivor_bp.route("/admin/two-pick", methods=["GET", "POST"])
+@admin_required
+def admin_two_pick():
+    season = _require_season()
+    if not season:
+        return redirect(url_for("nfl_survivor.index"))
+
+    if request.method == "POST":
+        week_number = _parse_admin_week(season, request.form.get("week_number"))
+        if week_number is None:
+            flash("Choose a valid week.")
+            return redirect(url_for("nfl_survivor.admin_two_pick"))
+        if request.form.get("confirm") != "ENABLE":
+            flash("Confirm before turning on a two-pick week.")
+            return redirect(url_for("nfl_survivor.admin_two_pick"))
+
+        status = two_pick_enable_status(season, week_number)
+        if status["already_enabled"]:
+            flash(f"Week {week_number} is already a two-pick week.")
+            return redirect(url_for("nfl_survivor.admin_two_pick"))
+        if not status["can_enable"]:
+            flash(
+                two_pick_enable_reason_label(status["reason"])
+                or f"Week {week_number} cannot be turned into a two-pick week."
+            )
+            return redirect(url_for("nfl_survivor.admin_two_pick"))
+
+        setting = NflSurvivorWeekSetting.query.filter_by(
+            season_id=season.id, week=week_number
+        ).first()
+        if setting is None:
+            setting = NflSurvivorWeekSetting(
+                season_id=season.id, week=week_number
+            )
+            db.session.add(setting)
+        setting.two_pick = True
+        setting.enabled_at = datetime.utcnow()
+        log_nfl_survivor(
+            "Two Pick Week",
+            (
+                f"{current_user.full_name} turned on two-pick for week "
+                f"{week_number} ({season.name})"
+            ),
+        )
+        db.session.commit()
+        flash(
+            f"Week {week_number} is now a two-pick week. "
+            "This cannot be turned off."
+        )
+        return redirect(url_for("nfl_survivor.admin_two_pick"))
+
+    ctx = _season_context(season)
+    return render_template(
+        "nfl_survivor/admin_two_pick.html",
+        week_rows=_two_pick_week_rows(season),
         **ctx,
     )
 
@@ -1575,12 +1798,13 @@ def _update_weekly_results(season, week, results):
 
 
 def _participant_made_pick_for_week(participant_id, week):
-    return (
-        NflSurvivorPick.query.filter_by(
-            participant_id=participant_id, week=week
-        ).first()
-        is not None
-    )
+    season = get_active_season()
+    picks = NflSurvivorPick.query.filter_by(
+        participant_id=participant_id, week=week
+    ).all()
+    if not season:
+        return bool(picks)
+    return week_picks_complete(picks, season, week)
 
 
 def _get_previously_picked_team_names(participant_id, up_to_week):
