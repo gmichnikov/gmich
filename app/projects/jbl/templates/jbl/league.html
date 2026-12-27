@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "jbl/_game.html" import game_slots, game_card %}
+{% from "jbl/_game.html" import compact_game_days, compact_game_row %}
 {% from "jbl/_section.html" import jbl_section, jbl_star, jbl_standings_table %}
 
 {% block title %}{{ division }} · JBL{% endblock %}
@@ -42,12 +42,7 @@
 
     {% call jbl_section("upcoming", "Upcoming games", False) %}
         {% if upcoming_days %}
-        {% for section in upcoming_days %}
-        <div class="jbl-day">
-            <h3 class="jbl-day-title">{{ section.day.strftime('%A, %B %-d') }}</h3>
-            {{ game_slots(section.slots) }}
-        </div>
-        {% endfor %}
+        {{ compact_game_days(upcoming_days) }}
         {% else %}
         <p class="jbl-message">No upcoming games are stored.</p>
         {% endif %}
@@ -55,12 +50,7 @@
 
     {% call jbl_section("results", "Results") %}
         {% if result_days %}
-        {% for section in result_days %}
-        <div class="jbl-day">
-            <h3 class="jbl-day-title">{{ section.day.strftime('%A, %B %-d') }}</h3>
-            {{ game_slots(section.slots, True) }}
-        </div>
-        {% endfor %}
+        {{ compact_game_days(result_days, True) }}
         {% else %}
         <p class="jbl-message">No results are stored yet.</p>
         {% endif %}
@@ -68,9 +58,9 @@
 
     {% if unscored %}
     {% call jbl_section("unscored", "No score yet") %}
-        <ul class="jbl-games">
+        <ul class="jbl-games jbl-compact-games">
             {% for game in unscored %}
-            {{ game_card(game) }}
+            {{ compact_game_row(game, show_date=True) }}
             {% endfor %}
         </ul>
     {% endcall %}

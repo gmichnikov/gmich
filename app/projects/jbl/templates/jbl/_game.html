@@ -61,3 +61,57 @@
 </div>
 {% endfor %}
 {% endmacro %}
+
+{% macro compact_game_row(game, show_score=False, for_team=None, show_date=False) %}
+{% set ns = namespace(result=None) %}
+{% if for_team and show_score and game.is_played %}
+    {% if game.home_team == for_team %}
+        {% if game.home_score > game.away_score %}{% set ns.result = "win" %}
+        {% elif game.home_score < game.away_score %}{% set ns.result = "loss" %}
+        {% else %}{% set ns.result = "tie" %}{% endif %}
+    {% elif game.away_team == for_team %}
+        {% if game.away_score > game.home_score %}{% set ns.result = "win" %}
+        {% elif game.away_score < game.home_score %}{% set ns.result = "loss" %}
+        {% else %}{% set ns.result = "tie" %}{% endif %}
+    {% endif %}
+{% endif %}
+<li class="jbl-game jbl-compact-game{% if ns.result %} jbl-game-{{ ns.result }}{% endif %}" data-jbl-home-team="{{ game.home_team|jbl_team_slug }}" data-jbl-away-team="{{ game.away_team|jbl_team_slug }}">
+    <div class="jbl-compact-main">
+        {% if ns.result == "win" %}
+        <span class="jbl-result jbl-result-win" aria-label="Won">W</span>
+        {% elif ns.result == "loss" %}
+        <span class="jbl-result jbl-result-loss" aria-label="Lost">L</span>
+        {% elif ns.result == "tie" %}
+        <span class="jbl-result jbl-result-tie" aria-label="Tied">T</span>
+        {% endif %}
+        <span class="jbl-compact-time">{% if show_date %}{{ game.starts_at.strftime('%a %b %-d') }} · {% endif %}{{ game.starts_at.strftime('%-I:%M %p') }}</span>
+        <a class="jbl-team {% if show_score and game.is_played and game.away_score > game.home_score %}jbl-winner{% endif %}{% if for_team and game.away_team == for_team %} jbl-team-self{% endif %}" href="{{ url_for('jbl.team', slug=game.away_team|jbl_team_slug) }}" data-jbl-team="{{ game.away_team|jbl_team_slug }}">{{ game.away_team }}{% if game.away_record %} <span class="jbl-record">({{ game.away_record }})</span>{% endif %}</a>
+        {% if show_score and game.is_played %}
+        <span class="jbl-score{% if ns.result and game.away_team == for_team %} jbl-score-self{% endif %}">{{ game.away_score }}</span>
+        {% endif %}
+        <span class="jbl-at">at</span>
+        <a class="jbl-team {% if show_score and game.is_played and game.home_score > game.away_score %}jbl-winner{% endif %}{% if for_team and game.home_team == for_team %} jbl-team-self{% endif %}" href="{{ url_for('jbl.team', slug=game.home_team|jbl_team_slug) }}" data-jbl-team="{{ game.home_team|jbl_team_slug }}">{{ game.home_team }}{% if game.home_record %} <span class="jbl-record">({{ game.home_record }})</span>{% endif %}</a>
+        {% if show_score and game.is_played %}
+        <span class="jbl-score{% if ns.result and game.home_team == for_team %} jbl-score-self{% endif %}">{{ game.home_score }}</span>
+        {% endif %}
+    </div>
+    {% if game|jbl_gym %}
+    <div class="jbl-game-gym">{{ game|jbl_gym }}</div>
+    {% endif %}
+</li>
+{% endmacro %}
+
+{% macro compact_game_days(days, show_score=False, for_team=None) %}
+{% for section in days %}
+<div class="jbl-day">
+    <h3 class="jbl-day-title">{{ section.day.strftime('%A, %B %-d') }}</h3>
+    <ul class="jbl-games jbl-compact-games">
+        {% for slot in section.slots %}
+        {% for game in slot.games %}
+        {{ compact_game_row(game, show_score, for_team) }}
+        {% endfor %}
+        {% endfor %}
+    </ul>
+</div>
+{% endfor %}
+{% endmacro %}
