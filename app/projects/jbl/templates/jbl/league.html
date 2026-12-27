@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% from "jbl/_game.html" import game_slots %}
+
+{% block title %}{{ league }} · JBL{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('jbl.static', filename='jbl.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="jbl-page">
+    <header class="jbl-header">
+        <p class="jbl-crumb"><a href="{{ url_for('jbl.index') }}">JBL</a></p>
+        <h1 class="jbl-title">{{ league }}</h1>
+        <p class="jbl-intro">Standings, remaining games, and results.</p>
+    </header>
+
+    <section class="jbl-card">
+        <h2 class="jbl-heading">Standings</h2>
+        {% if standings %}
+        <div class="jbl-table-wrap">
+            <table class="jbl-table">
+                <thead>
+                    <tr>
+                        <th>Team</th>
+                        <th>W</th>
+                        <th>L</th>
+                        <th>T</th>
+                        <th>Pts</th>
+                        <th>PF</th>
+                        <th>PA</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in standings %}
+                    <tr>
+                        <td>
+                            <a href="{{ url_for('jbl.team', slug=row.team|jbl_team_slug) }}">{{ row.team }}</a>
+                            · <a href="{{ url_for('jbl.town', slug=row.team|jbl_town_slug) }}">{{ row.team|jbl_town }}</a>
+                        </td>
+                        <td>{{ row.wins }}</td>
+                        <td>{{ row.losses }}</td>
+                        <td>{{ row.ties }}</td>
+                        <td>{{ row.points }}</td>
+                        <td>{{ row.points_for }}</td>
+                        <td>{{ row.points_against }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="jbl-message">No standings are stored for this league.</p>
+        {% endif %}
+    </section>
+
+    {% for group in division_tables %}
+    <section class="jbl-card">
+        <h2 class="jbl-heading">{{ group.division }} standings</h2>
+        <div class="jbl-table-wrap">
+            <table class="jbl-table">
+                <thead>
+                    <tr>
+                        <th>Team</th>
+                        <th>W</th>
+                        <th>L</th>
+                        <th>Pts</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in group.rows %}
+                    <tr>
+                        <td><a href="{{ url_for('jbl.team', slug=row.team|jbl_team_slug) }}">{{ row.team }}</a></td>
+                        <td>{{ row.wins }}</td>
+                        <td>{{ row.losses }}</td>
+                        <td>{{ row.points }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    {% endfor %}
+
+    <section class="jbl-card">
+        <h2 class="jbl-heading">Upcoming games</h2>
+        {% if upcoming_days %}
+        {% for section in upcoming_days %}
+        <div class="jbl-day">
+            <h3 class="jbl-day-title">{{ section.day.strftime('%A, %B %-d') }}</h3>
+            {{ game_slots(section.slots) }}
+        </div>
+        {% endfor %}
+        {% else %}
+        <p class="jbl-message">No upcoming games are stored.</p>
+        {% endif %}
+    </section>
+
+    <section class="jbl-card">
+        <h2 class="jbl-heading">Results</h2>
+        {% if result_days %}
+        {% for section in result_days %}
+        <div class="jbl-day">
+            <h3 class="jbl-day-title">{{ section.day.strftime('%A, %B %-d') }}</h3>
+            {{ game_slots(section.slots, True) }}
+        </div>
+        {% endfor %}
+        {% else %}
+        <p class="jbl-message">No results are stored yet.</p>
+        {% endif %}
+    </section>
+
+    {% if unscored %}
+    <section class="jbl-card">
+        <h2 class="jbl-heading">No score yet</h2>
+        <ul class="jbl-games">
+            {% for game in unscored %}
+            {% from "jbl/_game.html" import game_card %}
+            {{ game_card(game) }}
+            {% endfor %}
+        </ul>
+    </section>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,5 +1,6 @@
 import os
 import unittest
+from datetime import datetime, timezone
 from unittest.mock import patch
 
 from flask import Flask
@@ -37,6 +38,23 @@ def _create_test_app():
     return app
 
 
+def _add_game(**kwargs):
+    values = {
+        "league": "B6 - Silver",
+        "division": "B6S-W",
+        "starts_at": datetime(2027, 1, 2, 9, 0),
+        "home_team": "Denville B6S-W",
+        "away_team": "Chester B6S-W",
+        "home_score": 0,
+        "away_score": 0,
+        "location": "Denville - Valleyview Middle School",
+        "is_played": False,
+        "is_placeholder": False,
+    }
+    values.update(kwargs)
+    db.session.add(JblGame(**values))
+
+
 class JblPageTest(unittest.TestCase):
     def setUp(self):
         self.app = _create_test_app()
@@ -50,8 +68,151 @@ class JblPageTest(unittest.TestCase):
             db.drop_all()
 
     @patch("app.projects.jbl.routes.log_project_visit")
-    def test_check_page_is_public(self, _log):
+    def test_home_page_is_public(self, _log):
         response = self.client.get("/jbl/")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Youth basketball scores, schedules, and standings.", response.data)
+        self.assertIn(b"No games are stored yet.", response.data)
+        self.assertIn(b"jbl-page", response.data)
+
+    @patch("app.projects.jbl.routes.log_project_visit")
+    @patch("app.projects.jbl.home.eastern_now_naive", return_value=datetime(2026, 12, 26, 22, 0))
+    def test_home_page_shows_next_slate_and_scores(self, _now, _log):
+        with self.app.app_context():
+            db.session.add(
+                JblFetchRun(
+                    started_at=datetime(2026, 12, 27, 2, 36, tzinfo=timezone.utc),
+                    finished_at=datetime(2026, 12, 27, 3, 16, tzinfo=timezone.utc),
+                    status="success",
+                    trigger="cli",
+                    message="Saved 27 leagues.",
+                )
+            )
+            _add_game(
+                starts_at=datetime(2026, 12, 6, 10, 30),
+                home_team="Old Unplayed Home",
+                away_team="Old Unplayed Away",
+            )
+            _add_game(
+                starts_at=datetime(2026, 12, 22, 19, 45),
+                home_team="Morristown White B6B-W",
+                away_team="Basking Ridge White B6B-W",
+                home_score=19,
+                away_score=38,
+                is_played=True,
+                division="B6B-W",
+                league="B6 - Bronze",
+            )
+            _add_game()
+            db.session.add(
+                JblStanding(
+                    league="B6 - Silver",
+                    team="Chester B6S-W",
+                    wins=4,
+                    losses=1,
+                    points=13,
+                    points_for=223,
+                    points_against=162,
+                )
+            )
+            db.session.commit()
+
+        response = self.client.get("/jbl/")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Updated Dec 26, 10:16 PM ET.", response.data)
+        self.assertIn(b"Next games", response.data)
+        self.assertIn(b"Saturday, January 2", response.data)
+        self.assertIn(b"Chester B6S-W", response.data)
+        self.assertIn(b"Denville B6S-W", response.data)
+        self.assertNotIn(b"Old Unplayed Home", response.data)
+        self.assertIn(b"Latest scores", response.data)
+        self.assertIn(b"Basking Ridge White B6B-W", response.data)
+        self.assertIn(b"38", response.data)
+        self.assertNotIn(b">0</span>", response.data)
+        self.assertIn(b"B6 - Silver", response.data)
+        self.assertIn(b"/jbl/leagues/b6-silver", response.data)
+        self.assertIn(b"/jbl/teams/chester-b6s-w", response.data)
+        self.assertIn(b"/jbl/towns/chester", response.data)
+
+    def _seed_pages(self):
+        with self.app.app_context():
+            db.session.add(
+                JblStanding(
+                    league="B6 - Silver",
+                    team="Denville B6S-W",
+                    wins=5,
+                    losses=0,
+                    ties=0,
+                    points=15,
+                    points_for=240,
+                    points_against=196,
+                )
+            )
+            db.session.add(
+                JblStanding(
+                    league="B6 - Silver",
+                    team="Chester B6S-W",
+                    wins=4,
+                    losses=1,
+                    ties=0,
+                    points=13,
+                    points_for=223,
+                    points_against=162,
+                )
+            )
+            db.session.add(
+                JblStanding(
+                    league="B6 - Silver",
+                    team="West Orange B6S-E",
+                    wins=1,
+                    losses=3,
+                    ties=0,
+                    points=5,
+                    points_for=120,
+                    points_against=150,
+                )
+            )
+            _add_game()
+            _add_game(
+                starts_at=datetime(2026, 12, 22, 19, 45),
+                home_team="Denville B6S-W",
+                away_team="Chester B6S-W",
+                home_score=41,
+                away_score=38,
+                is_played=True,
+            )
+            db.session.commit()
+
+    @patch("app.projects.jbl.routes.log_project_visit")
+    @patch("app.projects.jbl.pages.eastern_now_naive", return_value=datetime(2026, 12, 26, 22, 0))
+    def test_league_team_and_town_pages(self, _now, _log):
+        self._seed_pages()
+
+        league = self.client.get("/jbl/leagues/b6-silver")
+        self.assertEqual(league.status_code, 200)
+        self.assertIn(b"B6 - Silver", league.data)
+        self.assertIn(b"Denville B6S-W", league.data)
+        self.assertIn(b"B6S-W standings", league.data)
+        self.assertIn(b"Upcoming games", league.data)
+        self.assertIn(b"41", league.data)
+
+        team = self.client.get("/jbl/teams/denville-b6s-w")
+        self.assertEqual(team.status_code, 200)
+        self.assertIn(b"5-0", team.data)
+        self.assertIn(b"Chester B6S-W", team.data)
+        self.assertIn(b"/jbl/towns/denville", team.data)
+
+        town = self.client.get("/jbl/towns/west-orange")
+        self.assertEqual(town.status_code, 200)
+        self.assertIn(b"West Orange B6S-E", town.data)
+        self.assertNotIn(b"Denville B6S-W", town.data)
+
+        missing = self.client.get("/jbl/leagues/not-a-league")
+        self.assertEqual(missing.status_code, 404)
+
+    @patch("app.projects.jbl.routes.log_project_visit")
+    def test_status_page_is_public(self, _log):
+        response = self.client.get("/jbl/status")
         self.assertEqual(response.status_code, 200)
         self.assertIn(b"Nightly fetches run through March 31, 2027.", response.data)
         self.assertIn(b"No fetch has been saved yet.", response.data)

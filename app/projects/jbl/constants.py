@@ -62,11 +62,20 @@ DIVISION_TO_LEAGUE = {
 }
 
 
-def eastern_today(now=None):
+def eastern_now(now=None):
     current = now or datetime.now(EASTERN)
     if current.tzinfo is None:
         current = current.replace(tzinfo=EASTERN)
-    return current.astimezone(EASTERN).date()
+    return current.astimezone(EASTERN)
+
+
+def eastern_now_naive(now=None):
+    """JBL tip times are stored as naive Eastern wall-clock values."""
+    return eastern_now(now).replace(tzinfo=None)
+
+
+def eastern_today(now=None):
+    return eastern_now(now).date()
 
 
 def fetch_season_open(today=None):

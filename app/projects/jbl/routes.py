@@ -1,14 +1,39 @@
-"""Public JBL check page. Login is not required."""
+"""Public JBL pages. Login is not required."""
 
-from flask import Blueprint, render_template
+from flask import Blueprint, abort, render_template
 
 from app.projects.jbl.constants import (
     FETCH_LAST_DAY,
     LEAGUE_NAMES,
-    RECENT_GAMES_LIMIT,
     fetch_season_open,
 )
+from app.projects.jbl.home import (
+    format_updated_at,
+    group_games_by_time,
+    gym_label,
+    latest_success_run,
+    next_slate,
+    recent_score_days,
+)
 from app.projects.jbl.models import JblFetchRun, JblGame, JblLeagueState, JblStanding
+from app.projects.jbl.pages import (
+    all_towns,
+    division_standings,
+    games_for_league,
+    games_for_team,
+    split_games,
+    standings_for_league,
+    standing_for_team,
+    town_cards,
+    town_slug_map,
+)
+from app.projects.jbl.places import (
+    league_from_slug,
+    league_slug,
+    team_slug,
+    town_for_team,
+    town_slug,
+)
 from app.utils.logging import log_project_visit
 
 jbl_bp = Blueprint(
@@ -19,6 +44,12 @@ jbl_bp = Blueprint(
     static_folder="static",
     static_url_path="/jbl/static",
 )
+jbl_bp.add_app_template_filter(gym_label, "jbl_gym")
+jbl_bp.add_app_template_filter(league_slug, "jbl_league_slug")
+jbl_bp.add_app_template_filter(team_slug, "jbl_team_slug")
+jbl_bp.add_app_template_filter(town_for_team, "jbl_town")
+jbl_bp.add_app_template_filter(lambda team: town_slug(town_for_team(team)), "jbl_town_slug")
+jbl_bp.add_app_template_filter(town_slug, "jbl_town_slug_name")
 
 
 def _latest_finished_run():
@@ -29,17 +60,90 @@ def _latest_finished_run():
     )
 
 
-def _latest_success_run():
-    return (
-        JblFetchRun.query.filter(JblFetchRun.status.in_(["success", "partial"]))
-        .order_by(JblFetchRun.started_at.desc())
-        .first()
-    )
+def _team_from_slug(slug):
+    for row in JblStanding.query.all():
+        if team_slug(row.team) == slug:
+            return row.team
+    return None
 
 
 @jbl_bp.route("/")
 def index():
     log_project_visit("jbl", "JBL")
+    last_success = latest_success_run()
+    slate_day, slate_games = next_slate()
+    return render_template(
+        "jbl/index.html",
+        updated_at=format_updated_at(last_success),
+        slate_day=slate_day,
+        slate_slots=group_games_by_time(slate_games),
+        slate_count=len(slate_games),
+        score_days=recent_score_days(),
+        leagues=LEAGUE_NAMES,
+        towns=all_towns(),
+        fetch_open=fetch_season_open(),
+        fetch_last_day=FETCH_LAST_DAY,
+        has_data=JblGame.query.filter_by(is_placeholder=False).first() is not None,
+    )
+
+
+@jbl_bp.route("/leagues/<slug>")
+def league(slug):
+    name = league_from_slug(slug)
+    if name is None:
+        abort(404)
+    log_project_visit("jbl", f"JBL {name}")
+    games = split_games(games_for_league(name))
+    return render_template(
+        "jbl/league.html",
+        league=name,
+        standings=standings_for_league(name),
+        division_tables=division_standings(name),
+        upcoming_days=games["upcoming_days"],
+        result_days=games["result_days"],
+        unscored=games["unscored"],
+    )
+
+
+@jbl_bp.route("/teams/<slug>")
+def team(slug):
+    name = _team_from_slug(slug)
+    if name is None:
+        abort(404)
+    log_project_visit("jbl", f"JBL {name}")
+    games = split_games(games_for_team(name))
+    return render_template(
+        "jbl/team.html",
+        team=name,
+        standing=standing_for_team(name),
+        upcoming_days=games["upcoming_days"],
+        result_days=games["result_days"],
+        unscored=games["unscored"],
+    )
+
+
+@jbl_bp.route("/towns")
+def towns():
+    log_project_visit("jbl", "JBL towns")
+    return render_template("jbl/towns.html", towns=all_towns())
+
+
+@jbl_bp.route("/towns/<slug>")
+def town(slug):
+    name = town_slug_map().get(slug)
+    if name is None:
+        abort(404)
+    log_project_visit("jbl", f"JBL {name}")
+    return render_template(
+        "jbl/town.html",
+        town=name,
+        cards=town_cards(name),
+    )
+
+
+@jbl_bp.route("/status")
+def status():
+    log_project_visit("jbl", "JBL status")
     states = {row.league: row for row in JblLeagueState.query.all()}
     leagues = []
     for name in LEAGUE_NAMES:
@@ -60,13 +164,14 @@ def index():
     recent_games = (
         JblGame.query.filter_by(is_placeholder=False, is_played=True)
         .order_by(JblGame.starts_at.desc())
-        .limit(RECENT_GAMES_LIMIT)
+        .limit(40)
         .all()
     )
+    last_success = latest_success_run()
     return render_template(
-        "jbl/index.html",
+        "jbl/status.html",
         last_run=_latest_finished_run(),
-        last_success=_latest_success_run(),
+        last_success=last_success,
         leagues=leagues,
         recent_games=recent_games,
         game_count=JblGame.query.filter_by(is_placeholder=False).count(),

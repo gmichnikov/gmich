@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}{{ town }} · JBL{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('jbl.static', filename='jbl.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="jbl-page">
+    <header class="jbl-header">
+        <p class="jbl-crumb"><a href="{{ url_for('jbl.index') }}">JBL</a> · <a href="{{ url_for('jbl.towns') }}">Towns</a></p>
+        <h1 class="jbl-title">{{ town }}</h1>
+        <p class="jbl-intro">{{ cards|length }} team{% if cards|length != 1 %}s{% endif %}</p>
+    </header>
+
+    <section class="jbl-card">
+        <ul class="jbl-team-list">
+            {% for card in cards %}
+            <li class="jbl-team-row">
+                <div>
+                    <a class="jbl-team" href="{{ url_for('jbl.team', slug=card.standing.team|jbl_team_slug) }}">{{ card.standing.team }}</a>
+                    <div class="jbl-game-meta">
+                        <a href="{{ url_for('jbl.league', slug=card.standing.league|jbl_league_slug) }}">{{ card.standing.league }}</a>
+                        · {{ card.standing.wins }}-{{ card.standing.losses }}{% if card.standing.ties %}-{{ card.standing.ties }}{% endif %}
+                    </div>
+                </div>
+                <div class="jbl-next-game">
+                    {% if card.next_game %}
+                    Next: {{ card.next_game.starts_at.strftime('%b %-d %-I:%M %p') }}
+                    {% if card.next_game.home_team == card.standing.team %}
+                    vs {{ card.next_game.away_team }}
+                    {% else %}
+                    at {{ card.next_game.home_team }}
+                    {% endif %}
+                    {% else %}
+                    No upcoming game stored
+                    {% endif %}
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+    </section>
+</div>
+{% endblock %}

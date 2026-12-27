@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block title %}Towns · JBL{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('jbl.static', filename='jbl.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="jbl-page">
+    <header class="jbl-header">
+        <p class="jbl-crumb"><a href="{{ url_for('jbl.index') }}">JBL</a></p>
+        <h1 class="jbl-title">Towns</h1>
+        <p class="jbl-intro">Every town with a stored JBL team.</p>
+    </header>
+
+    <section class="jbl-card">
+        <ul class="jbl-league-list">
+            {% for town in towns %}
+            <li class="jbl-league-item"><a href="{{ url_for('jbl.town', slug=town|jbl_town_slug_name) }}">{{ town }}</a></li>
+            {% endfor %}
+        </ul>
+    </section>
+</div>
+{% endblock %}

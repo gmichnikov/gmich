@@ -26,19 +26,51 @@
 
 .jbl-intro,
 .jbl-note,
-.jbl-message {
+.jbl-message,
+.jbl-count,
+.jbl-status-link {
     margin: 0;
     line-height: 1.45;
 }
 
 .jbl-intro,
-.jbl-note {
+.jbl-note,
+.jbl-count,
+.jbl-status-link {
     color: #3e4c59;
     font-size: 0.95rem;
 }
 
-.jbl-note {
+.jbl-note,
+.jbl-count {
     margin-top: 0.45rem;
+}
+
+.jbl-header a,
+.jbl-status-link a,
+.jbl-crumb a,
+.jbl-game a,
+.jbl-table a,
+.jbl-league-item a,
+.jbl-team-row a {
+    color: #3d4f9f;
+    text-decoration: none;
+}
+
+.jbl-header a:hover,
+.jbl-status-link a:hover,
+.jbl-crumb a:hover,
+.jbl-game a:hover,
+.jbl-table a:hover,
+.jbl-league-item a:hover,
+.jbl-team-row a:hover {
+    text-decoration: underline;
+}
+
+.jbl-crumb {
+    margin: 0 0 0.4rem;
+    color: #52606d;
+    font-size: 0.9rem;
 }
 
 .jbl-card {
@@ -49,6 +81,127 @@
 .jbl-heading {
     margin: 0 0 0.75rem;
     font-size: 1.15rem;
+}
+
+.jbl-day + .jbl-day {
+    margin-top: 1.1rem;
+}
+
+.jbl-day-title {
+    margin: 0 0 0.55rem;
+    font-size: 1rem;
+}
+
+.jbl-slot + .jbl-slot {
+    margin-top: 0.85rem;
+}
+
+.jbl-slot-time {
+    margin: 0 0 0.4rem;
+    color: #52606d;
+    font-size: 0.88rem;
+    font-weight: 700;
+}
+
+.jbl-games {
+    list-style: none;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.55rem;
+}
+
+.jbl-game {
+    min-width: 0;
+    padding: 0.65rem 0.7rem;
+    border: 1px solid #e4e7eb;
+    border-radius: 10px;
+    background: #f8fafc;
+}
+
+.jbl-game-meta,
+.jbl-game-gym {
+    color: #52606d;
+    font-size: 0.82rem;
+    overflow-wrap: anywhere;
+}
+
+.jbl-game-teams,
+.jbl-scoreline {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-top: 0.2rem;
+}
+
+.jbl-game-teams {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: baseline;
+}
+
+.jbl-game-teams .jbl-team:last-child {
+    text-align: right;
+}
+
+.jbl-team {
+    min-width: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.jbl-at {
+    color: #7b8794;
+    font-size: 0.82rem;
+}
+
+.jbl-score {
+    min-width: 1.6rem;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+}
+
+.jbl-winner {
+    font-weight: 800;
+}
+
+.jbl-game-gym {
+    margin-top: 0.3rem;
+}
+
+.jbl-league-list {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+}
+
+.jbl-league-item {
+    padding: 0.28rem 0.55rem;
+    border-radius: 999px;
+    background: #eef2ff;
+    color: #2f3b63;
+    font-size: 0.86rem;
+}
+
+.jbl-team-list {
+    list-style: none;
+    display: grid;
+    gap: 0.65rem;
+}
+
+.jbl-team-row {
+    display: grid;
+    gap: 0.25rem;
+    padding: 0.65rem 0.7rem;
+    border: 1px solid #e4e7eb;
+    border-radius: 10px;
+    background: #f8fafc;
+}
+
+.jbl-next-game {
+    color: #52606d;
+    font-size: 0.88rem;
 }
 
 .jbl-stats {
@@ -75,6 +228,10 @@
 
 .jbl-message {
     margin-top: 0.75rem;
+}
+
+.jbl-status-link {
+    margin: 0.25rem 0 1rem;
 }
 
 .jbl-table-wrap {
@@ -114,5 +271,15 @@
     .jbl-stats div {
         grid-template-columns: 1fr;
         gap: 0.15rem;
+    }
+
+    .jbl-game-teams {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.15rem;
+    }
+
+    .jbl-game-teams .jbl-team:last-child,
+    .jbl-at {
+        text-align: left;
     }
 }
