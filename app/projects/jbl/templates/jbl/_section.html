@@ -47,7 +47,6 @@
             <tr data-jbl-team="{{ row.team|jbl_team_slug }}" {% if current_team and row.team == current_team %}class="jbl-current-team"{% endif %}>
                 <td data-jbl-sort-value="{{ row.team }}">
                     <a href="{{ url_for('jbl.team', slug=row.team|jbl_team_slug) }}" data-jbl-team="{{ row.team|jbl_team_slug }}">{{ row.team }}</a>
-                    · <a href="{{ url_for('jbl.town', slug=row.team|jbl_town_slug) }}">{{ row.team|jbl_town }}</a>
                 </td>
                 <td data-jbl-sort-value="{{ row.wins }}">{{ row.wins }}</td>
                 <td data-jbl-sort-value="{{ row.losses }}">{{ row.losses }}</td>

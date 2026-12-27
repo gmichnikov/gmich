@@ -236,6 +236,8 @@ class JblPageTest(unittest.TestCase):
         self.assertIn(b">SRS</button>", league.data)
         self.assertIn(b">Elo</button>", league.data)
         self.assertIn(b'class="jbl-table jbl-standings"', league.data)
+        self.assertNotIn(b"/jbl/towns/denville", league.data)
+        self.assertNotIn(b"/jbl/towns/chester", league.data)
         self.assertIn(b'data-jbl-sort-value="44"', league.data)
         self.assertIn(b"+44", league.data)
         self.assertIn(b">1516</td>", league.data)
