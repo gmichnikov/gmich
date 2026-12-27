@@ -13,6 +13,7 @@ from app.projects.jbl.places import (
     town_for_team,
     town_slug,
 )
+from app.projects.jbl.ratings import ELO_START, division_ratings
 
 
 def _real_games():
@@ -33,6 +34,15 @@ def standings_for_division(division):
         for row in standings_for_league(league)
         if row.team.endswith(f" {division}")
     ]
+    return attach_division_ratings(rows, games_for_division(division))
+
+
+def attach_division_ratings(rows, games):
+    ratings = division_ratings(games)
+    for row in rows:
+        rating = ratings.get(row.team, {})
+        row.srs = rating.get("srs")
+        row.elo = rating.get("elo", ELO_START)
     return rows
 
 

@@ -37,6 +37,8 @@
                 <th aria-sort="none"><button type="button" class="jbl-sort" data-jbl-sort-type="number" data-jbl-sort-start="desc">PF</button></th>
                 <th aria-sort="none"><button type="button" class="jbl-sort" data-jbl-sort-type="number" data-jbl-sort-start="asc">PA</button></th>
                 <th aria-sort="none"><button type="button" class="jbl-sort" data-jbl-sort-type="number" data-jbl-sort-start="desc">Diff</button></th>
+                <th aria-sort="none"><button type="button" class="jbl-sort" data-jbl-sort-type="number" data-jbl-sort-start="desc" title="Point differential adjusted for strength of schedule">SRS</button></th>
+                <th aria-sort="none"><button type="button" class="jbl-sort" data-jbl-sort-type="number" data-jbl-sort-start="desc" title="Rating updated after each game">Elo</button></th>
             </tr>
         </thead>
         <tbody>
@@ -54,6 +56,8 @@
                 <td data-jbl-sort-value="{{ row.points_for }}">{{ row.points_for }}</td>
                 <td data-jbl-sort-value="{{ row.points_against }}">{{ row.points_against }}</td>
                 <td data-jbl-sort-value="{{ diff }}">{% if diff > 0 %}+{% endif %}{{ diff }}</td>
+                <td data-jbl-sort-value="{% if row.srs is not none %}{{ row.srs }}{% endif %}">{% if row.srs is not none %}{% if row.srs > 0 %}+{% endif %}{{ '%.1f'|format(row.srs) }}{% else %}—{% endif %}</td>
+                <td data-jbl-sort-value="{{ row.elo }}">{{ row.elo }}</td>
             </tr>
             {% endfor %}
         </tbody>
