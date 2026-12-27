@@ -252,7 +252,7 @@
         if (!empty) {
             return;
         }
-        var visible = Array.prototype.filter.call(list.querySelectorAll(".jbl-town-game"), function (node) {
+        var visible = Array.prototype.filter.call(list.querySelectorAll(".jbl-game"), function (node) {
             return mode !== "home" || node.getAttribute("data-jbl-in-town") === "1";
         });
         empty.hidden = visible.length !== 0;

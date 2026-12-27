@@ -194,15 +194,7 @@
     color: #fff;
 }
 
-.jbl-town-game {
-    list-style: none;
-}
-
-.jbl-town-game > .jbl-game {
-    height: 100%;
-}
-
-.jbl-town-upcoming-home .jbl-town-game[data-jbl-in-town="0"] {
+.jbl-town-upcoming-home .jbl-game[data-jbl-in-town="0"] {
     display: none;
 }
 

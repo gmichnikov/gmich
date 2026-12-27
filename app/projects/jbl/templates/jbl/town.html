@@ -81,9 +81,7 @@
         {% if upcoming_games %}
         <ul class="jbl-games jbl-town-upcoming-home" id="jbl-town-upcoming">
             {% for item in upcoming_games %}
-            <li class="jbl-town-game" data-jbl-in-town="{% if item.home_in_town %}1{% else %}0{% endif %}">
-                {{ game_card(item.game) }}
-            </li>
+            {{ game_card(item.game, in_town=item.home_in_town) }}
             {% endfor %}
         </ul>
         <p class="jbl-message" id="jbl-town-upcoming-empty" hidden>No upcoming home games are stored.</p>

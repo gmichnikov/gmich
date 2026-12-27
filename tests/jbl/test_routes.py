@@ -267,6 +267,8 @@ class JblPageTest(unittest.TestCase):
         self.assertIn(b"Summit B6S-E", town.data)
         self.assertIn(b'data-jbl-in-town="1"', town.data)
         self.assertIn(b'data-jbl-in-town="0"', town.data)
+        self.assertNotIn(b'class="jbl-town-game"', town.data)
+        self.assertIn(b'class="jbl-game"', town.data)
         self.assertNotIn(b"Denville B6S-W", town.data)
 
         missing = self.client.get("/jbl/leagues/not-a-league")

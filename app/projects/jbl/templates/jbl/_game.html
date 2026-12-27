@@ -1,5 +1,5 @@
-{% macro game_card(game, show_score=False) %}
-<li class="jbl-game" data-jbl-home-team="{{ game.home_team|jbl_team_slug }}" data-jbl-away-team="{{ game.away_team|jbl_team_slug }}">
+{% macro game_card(game, show_score=False, in_town=None) %}
+<li class="jbl-game" data-jbl-home-team="{{ game.home_team|jbl_team_slug }}" data-jbl-away-team="{{ game.away_team|jbl_team_slug }}"{% if in_town is not none %} data-jbl-in-town="{% if in_town %}1{% else %}0{% endif %}"{% endif %}>
     <div class="jbl-game-meta">
         {% if game.division %}
         <a href="{{ url_for('jbl.league', slug=game.division|jbl_division_slug) }}">{{ game.division }}</a>
