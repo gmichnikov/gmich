@@ -450,6 +450,29 @@ tr.jbl-current-team td {
     font-weight: 600;
 }
 
+.jbl-sort {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.jbl-sort:hover,
+.jbl-sort:focus {
+    color: #3d4f9f;
+}
+
+.jbl-standings th[aria-sort="ascending"] .jbl-sort::after {
+    content: " ▴";
+}
+
+.jbl-standings th[aria-sort="descending"] .jbl-sort::after {
+    content: " ▾";
+}
+
 .jbl-row-stale td {
     background: #fff8e8;
 }

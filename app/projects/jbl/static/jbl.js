@@ -323,6 +323,57 @@
         });
     });
 
+    function standingsCellValue(row, index, type) {
+        var cell = row.children[index];
+        var raw = cell.getAttribute("data-jbl-sort-value") || cell.textContent || "";
+        if (type === "number") {
+            return parseFloat(raw);
+        }
+        return raw.toLowerCase();
+    }
+
+    function sortStandings(table, index, type, direction) {
+        var tbody = table.tBodies[0];
+        var rows = Array.prototype.slice.call(tbody.rows);
+        rows.sort(function (a, b) {
+            var left = standingsCellValue(a, index, type);
+            var right = standingsCellValue(b, index, type);
+            if (left < right) {
+                return direction === "asc" ? -1 : 1;
+            }
+            if (left > right) {
+                return direction === "asc" ? 1 : -1;
+            }
+            return 0;
+        });
+        rows.forEach(function (row) {
+            tbody.appendChild(row);
+        });
+    }
+
+    document.querySelectorAll(".jbl-standings").forEach(function (table) {
+        table.querySelectorAll(".jbl-sort").forEach(function (button, index) {
+            button.addEventListener("click", function () {
+                var header = button.parentNode;
+                var type = button.getAttribute("data-jbl-sort-type") || "text";
+                var current = header.getAttribute("aria-sort");
+                var direction;
+                if (current === "ascending") {
+                    direction = "desc";
+                } else if (current === "descending") {
+                    direction = "asc";
+                } else {
+                    direction = button.getAttribute("data-jbl-sort-start") || "asc";
+                }
+                table.querySelectorAll("th").forEach(function (cell) {
+                    cell.setAttribute("aria-sort", "none");
+                });
+                header.setAttribute("aria-sort", direction === "asc" ? "ascending" : "descending");
+                sortStandings(table, index, type, direction);
+            });
+        });
+    });
+
     if (window.location.hash) {
         openTarget(window.location.hash.replace("#", ""));
     }

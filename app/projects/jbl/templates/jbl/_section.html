@@ -26,34 +26,34 @@
 
 {% macro jbl_standings_table(standings, current_team=None) %}
 <div class="jbl-table-wrap">
-    <table class="jbl-table">
+    <table class="jbl-table jbl-standings">
         <thead>
             <tr>
-                <th>Team</th>
-                <th>W</th>
-                <th>L</th>
-                <th>T</th>
-                <th>Pts</th>
-                <th>PF</th>
-                <th>PA</th>
-                <th>Diff</th>
+                <th aria-sort="none"><button type="button" class="jbl-sort" data-jbl-sort-type="text">Team</button></th>
+                <th aria-sort="none"><button type="button" class="jbl-sort" data-jbl-sort-type="number" data-jbl-sort-start="desc">W</button></th>
+                <th aria-sort="none"><button type="button" class="jbl-sort" data-jbl-sort-type="number" data-jbl-sort-start="asc">L</button></th>
+                <th aria-sort="none"><button type="button" class="jbl-sort" data-jbl-sort-type="number" data-jbl-sort-start="desc">T</button></th>
+                <th aria-sort="none"><button type="button" class="jbl-sort" data-jbl-sort-type="number" data-jbl-sort-start="desc">Pts</button></th>
+                <th aria-sort="none"><button type="button" class="jbl-sort" data-jbl-sort-type="number" data-jbl-sort-start="desc">PF</button></th>
+                <th aria-sort="none"><button type="button" class="jbl-sort" data-jbl-sort-type="number" data-jbl-sort-start="asc">PA</button></th>
+                <th aria-sort="none"><button type="button" class="jbl-sort" data-jbl-sort-type="number" data-jbl-sort-start="desc">Diff</button></th>
             </tr>
         </thead>
         <tbody>
             {% for row in standings %}
             {% set diff = row.points_for - row.points_against %}
             <tr data-jbl-team="{{ row.team|jbl_team_slug }}" {% if current_team and row.team == current_team %}class="jbl-current-team"{% endif %}>
-                <td>
+                <td data-jbl-sort-value="{{ row.team }}">
                     <a href="{{ url_for('jbl.team', slug=row.team|jbl_team_slug) }}" data-jbl-team="{{ row.team|jbl_team_slug }}">{{ row.team }}</a>
                     · <a href="{{ url_for('jbl.town', slug=row.team|jbl_town_slug) }}">{{ row.team|jbl_town }}</a>
                 </td>
-                <td>{{ row.wins }}</td>
-                <td>{{ row.losses }}</td>
-                <td>{{ row.ties }}</td>
-                <td>{{ row.points }}</td>
-                <td>{{ row.points_for }}</td>
-                <td>{{ row.points_against }}</td>
-                <td>{% if diff > 0 %}+{% endif %}{{ diff }}</td>
+                <td data-jbl-sort-value="{{ row.wins }}">{{ row.wins }}</td>
+                <td data-jbl-sort-value="{{ row.losses }}">{{ row.losses }}</td>
+                <td data-jbl-sort-value="{{ row.ties }}">{{ row.ties }}</td>
+                <td data-jbl-sort-value="{{ row.points }}">{{ row.points }}</td>
+                <td data-jbl-sort-value="{{ row.points_for }}">{{ row.points_for }}</td>
+                <td data-jbl-sort-value="{{ row.points_against }}">{{ row.points_against }}</td>
+                <td data-jbl-sort-value="{{ diff }}">{% if diff > 0 %}+{% endif %}{{ diff }}</td>
             </tr>
             {% endfor %}
         </tbody>
