@@ -67,6 +67,7 @@
             list.appendChild(li);
         });
         section.hidden = items.length === 0;
+        updateHomeJump();
     }
 
     function loadFavoriteGames() {
@@ -202,9 +203,20 @@
         });
         scoresSection.hidden = lastGames.length === 0;
         upcomingSection.hidden = nextGames.length === 0;
+        updateHomeJump();
+    }
+
+    function updateHomeJump() {
+        document.querySelectorAll("[data-jbl-jump-for]").forEach(function (link) {
+            var section = document.getElementById(link.getAttribute("data-jbl-jump-for"));
+            link.hidden = !section || section.hidden;
+        });
     }
 
     function highlightFavoriteTeams() {
+        if (document.getElementById("jbl-favorite-games")) {
+            return;
+        }
         var teamIds = favoriteTeamIds(loadFavorites());
         document.querySelectorAll(".jbl-fav-team, .jbl-fav-game").forEach(function (node) {
             node.classList.remove("jbl-fav-team");

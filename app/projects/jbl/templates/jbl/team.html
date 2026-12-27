@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "jbl/_game.html" import game_slots, game_card %}
-{% from "jbl/_section.html" import jbl_section, jbl_star %}
+{% from "jbl/_section.html" import jbl_section, jbl_star, jbl_standings_table %}
 
 {% block title %}{{ team }} · JBL{% endblock %}
 
@@ -23,7 +23,8 @@
             {{ jbl_star("team", team|jbl_team_slug, team, url_for("jbl.team", slug=team|jbl_team_slug)) }}
         </div>
         {% if standing %}
-        <p class="jbl-intro">{{ standing.wins }}-{{ standing.losses }}{% if standing.ties %}-{{ standing.ties }}{% endif %} · {{ standing.points }} pts · PF {{ standing.points_for }} · PA {{ standing.points_against }}</p>
+        {% set diff = standing.points_for - standing.points_against %}
+        <p class="jbl-intro">{{ standing.wins }}-{{ standing.losses }}{% if standing.ties %}-{{ standing.ties }}{% endif %} · {{ standing.points }} pts · PF {{ standing.points_for }} · PA {{ standing.points_against }} · Diff {% if diff > 0 %}+{% endif %}{{ diff }}</p>
         {% endif %}
         <nav class="jbl-jump" aria-label="On this page">
             <a href="#upcoming">Upcoming</a>
@@ -31,6 +32,7 @@
             {% if unscored %}
             <a href="#unscored">No score yet</a>
             {% endif %}
+            <a href="#standings">Standings</a>
         </nav>
     </header>
 
@@ -69,6 +71,14 @@
         </ul>
     {% endcall %}
     {% endif %}
+
+    {% call jbl_section("standings", "Standings") %}
+        {% if standings %}
+        {{ jbl_standings_table(standings, team) }}
+        {% else %}
+        <p class="jbl-message">No standings are stored for this team.</p>
+        {% endif %}
+    {% endcall %}
 </div>
 {% endblock %}
 

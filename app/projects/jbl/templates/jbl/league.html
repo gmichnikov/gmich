@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "jbl/_game.html" import game_slots, game_card %}
-{% from "jbl/_section.html" import jbl_section, jbl_star %}
+{% from "jbl/_section.html" import jbl_section, jbl_star, jbl_standings_table %}
 
 {% block title %}{{ division }} · JBL{% endblock %}
 
@@ -34,37 +34,7 @@
 
     {% call jbl_section("standings", "Standings") %}
         {% if standings %}
-        <div class="jbl-table-wrap">
-            <table class="jbl-table">
-                <thead>
-                    <tr>
-                        <th>Team</th>
-                        <th>W</th>
-                        <th>L</th>
-                        <th>T</th>
-                        <th>Pts</th>
-                        <th>PF</th>
-                        <th>PA</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for row in standings %}
-                    <tr data-jbl-team="{{ row.team|jbl_team_slug }}">
-                        <td>
-                            <a href="{{ url_for('jbl.team', slug=row.team|jbl_team_slug) }}" data-jbl-team="{{ row.team|jbl_team_slug }}">{{ row.team }}</a>
-                            · <a href="{{ url_for('jbl.town', slug=row.team|jbl_town_slug) }}">{{ row.team|jbl_town }}</a>
-                        </td>
-                        <td>{{ row.wins }}</td>
-                        <td>{{ row.losses }}</td>
-                        <td>{{ row.ties }}</td>
-                        <td>{{ row.points }}</td>
-                        <td>{{ row.points_for }}</td>
-                        <td>{{ row.points_against }}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
+        {{ jbl_standings_table(standings) }}
         {% else %}
         <p class="jbl-message">No standings are stored for this league.</p>
         {% endif %}

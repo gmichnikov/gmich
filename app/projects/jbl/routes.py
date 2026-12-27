@@ -135,6 +135,7 @@ def team(slug):
         team=name,
         division=division,
         standing=standing_for_team(name),
+        standings=standings_for_division(division) if division else [],
         upcoming_days=games["upcoming_days"],
         result_days=games["result_days"],
         unscored=games["unscored"],

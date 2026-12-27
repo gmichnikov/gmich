@@ -62,6 +62,10 @@
     font-size: 0.86rem;
 }
 
+.jbl-jump a[hidden] {
+    display: none;
+}
+
 .jbl-intro,
 .jbl-note,
 .jbl-message,
@@ -215,6 +219,11 @@ tr.jbl-fav-team td {
 .jbl-team-row.jbl-fav-team {
     background: #fff4cc;
     border-color: #e2c56a;
+}
+
+tr.jbl-current-team td {
+    background: #eef2ff;
+    font-weight: 700;
 }
 
 .jbl-day + .jbl-day {

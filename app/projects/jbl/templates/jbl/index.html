@@ -19,6 +19,15 @@
         {% else %}
         <p class="jbl-note">Nightly updates stopped after March 31, 2027. This page still shows the last saved season data.</p>
         {% endif %}
+        <nav class="jbl-jump" aria-label="On this page">
+            <a href="#favorites" data-jbl-jump-for="favorites" hidden>Favorites</a>
+            <a href="#favorite-scores" data-jbl-jump-for="favorite-scores" hidden>Favorite scores</a>
+            <a href="#favorite-upcoming" data-jbl-jump-for="favorite-upcoming" hidden>Favorite upcoming</a>
+            <a href="#leagues">Leagues</a>
+            {% if towns %}
+            <a href="#towns">Towns</a>
+            {% endif %}
+        </nav>
     </header>
 
     {% if not has_data %}

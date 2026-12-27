@@ -18,6 +18,11 @@
         {% else %}
         <p class="jbl-note">Nightly fetches stopped after March 31, 2027. This page still shows the last saved season data.</p>
         {% endif %}
+        <nav class="jbl-jump" aria-label="On this page">
+            <a href="#fetch-status">Fetch status</a>
+            <a href="#status-leagues">Leagues</a>
+            <a href="#recent-games">Recent games</a>
+        </nav>
     </header>
 
     {% call jbl_section("fetch-status", "Fetch status") %}

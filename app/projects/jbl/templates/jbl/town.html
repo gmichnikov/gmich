@@ -17,6 +17,10 @@
             {{ jbl_star("town", town|jbl_town_slug_name, town, url_for("jbl.town", slug=town|jbl_town_slug_name)) }}
         </div>
         <p class="jbl-intro">{{ cards|length }} team{% if cards|length != 1 %}s{% endif %}</p>
+        <nav class="jbl-jump" aria-label="On this page">
+            <a href="#teams">Teams</a>
+            <a href="#upcoming">Upcoming</a>
+        </nav>
     </header>
 
     {% call jbl_section("teams", "Teams") %}
