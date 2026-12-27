@@ -157,14 +157,64 @@
     display: none;
 }
 
-.jbl-group + .jbl-group {
-    margin-top: 0.9rem;
+.jbl-division-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+    gap: 0.45rem 0.7rem;
 }
 
 .jbl-group-title {
-    margin: 0 0 0.45rem;
+    margin: 0 0 0.2rem;
     color: #52606d;
-    font-size: 0.92rem;
+    font-size: 0.78rem;
+}
+
+.jbl-toggle {
+    display: flex;
+    gap: 0.4rem;
+    margin-bottom: 0.7rem;
+}
+
+.jbl-toggle-btn {
+    padding: 0.28rem 0.65rem;
+    border: 0;
+    border-radius: 999px;
+    background: #eef2ff;
+    color: #2f3b63;
+    font-size: 0.86rem;
+    cursor: pointer;
+}
+
+.jbl-toggle-on {
+    background: #3d4f9f;
+    color: #fff;
+}
+
+.jbl-town-game {
+    list-style: none;
+}
+
+.jbl-town-game > .jbl-game {
+    height: 100%;
+}
+
+.jbl-town-upcoming-home .jbl-town-game[data-jbl-in-town="0"] {
+    display: none;
+}
+
+.jbl-fav-team {
+    background: #fff4cc;
+    border-radius: 4px;
+}
+
+tr.jbl-fav-team td {
+    background: #fff4cc;
+}
+
+.jbl-game.jbl-fav-game,
+.jbl-team-row.jbl-fav-team {
+    background: #fff4cc;
+    border-color: #e2c56a;
 }
 
 .jbl-day + .jbl-day {
@@ -257,15 +307,15 @@
     list-style: none;
     display: flex;
     flex-wrap: wrap;
-    gap: 0.45rem;
+    gap: 0.28rem;
 }
 
 .jbl-league-item {
-    padding: 0.28rem 0.55rem;
+    padding: 0.16rem 0.42rem;
     border-radius: 999px;
     background: #eef2ff;
     color: #2f3b63;
-    font-size: 0.86rem;
+    font-size: 0.8rem;
 }
 
 .jbl-team-list {
@@ -353,6 +403,11 @@
 }
 
 @media (max-width: 700px) {
+    .jbl-division-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.4rem 0.5rem;
+    }
+
     .jbl-stats div {
         grid-template-columns: 1fr;
         gap: 0.15rem;

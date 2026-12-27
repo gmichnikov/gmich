@@ -125,6 +125,22 @@ def division_group_label(league_name):
     return f"{gender} {grade}"
 
 
+def division_sort_key(division):
+    name = division or ""
+    grade = int(name[1]) if len(name) > 1 and name[1].isdigit() else 9
+    gender = 0 if name.startswith("B") else 1
+    if name.endswith("Gold") or name in ("B3", "G3"):
+        level = 0
+    elif "S-" in name:
+        level = 1
+    elif "B-" in name:
+        level = 2
+    else:
+        level = 3
+    side = 0 if name.endswith("-E") else 1 if name.endswith("-W") else 0
+    return (grade, gender, level, side, name)
+
+
 def grouped_divisions():
     groups = []
     by_label = {}
@@ -134,6 +150,8 @@ def grouped_divisions():
             by_label[label] = []
             groups.append({"label": label, "divisions": by_label[label]})
         by_label[label].extend(league["divisions"])
+    for group in groups:
+        group["divisions"].sort(key=division_sort_key)
     return groups
 
 

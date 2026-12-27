@@ -3,6 +3,7 @@ import unittest
 from app.projects.jbl.places import (
     division_from_slug,
     division_slug,
+    division_sort_key,
     grouped_divisions,
     league_from_slug,
     league_slug,
@@ -24,7 +25,13 @@ class PlacesTest(unittest.TestCase):
         self.assertEqual(division_from_slug("b6-gold"), "B6-Gold")
         self.assertIsNone(division_from_slug("b6-silver"))
         groups = {group["label"]: group["divisions"] for group in grouped_divisions()}
-        self.assertEqual(groups["Boys 6"], ["B6-Gold", "B6B-E", "B6B-W", "B6S-E", "B6S-W"])
+        self.assertEqual(groups["Boys 6"], ["B6-Gold", "B6S-E", "B6S-W", "B6B-E", "B6B-W"])
+        self.assertEqual(groups["Girls 6"], ["G6-Gold", "G6S-E", "G6S-W"])
+        ordered = sorted(
+            ["B6B-W", "B8-Gold", "B6S-W", "B5S-W", "G6S-W"],
+            key=division_sort_key,
+        )
+        self.assertEqual(ordered, ["B5S-W", "B6S-W", "B6B-W", "G6S-W", "B8-Gold"])
         self.assertEqual(sum(len(group["divisions"]) for group in grouped_divisions()), 42)
 
     def test_team_and_town_mapping(self):

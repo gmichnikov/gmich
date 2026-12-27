@@ -15,6 +15,7 @@ from app.projects.jbl.home import (
 from app.projects.jbl.models import JblFetchRun, JblGame, JblLeagueState, JblStanding
 from app.projects.jbl.pages import (
     all_towns,
+    favorite_game_index,
     games_for_division,
     games_for_team,
     split_games,
@@ -22,6 +23,7 @@ from app.projects.jbl.pages import (
     standing_for_team,
     town_cards,
     town_slug_map,
+    upcoming_games_for_town,
 )
 from app.projects.jbl.places import (
     division_from_slug,
@@ -80,6 +82,7 @@ def index():
         updated_at=format_updated_at(last_success),
         division_groups=grouped_divisions(),
         towns=all_towns(),
+        favorite_games=favorite_game_index(),
         fetch_open=fetch_season_open(),
         fetch_last_day=FETCH_LAST_DAY,
         has_data=JblGame.query.filter_by(is_placeholder=False).first() is not None,
@@ -154,6 +157,7 @@ def town(slug):
         "jbl/town.html",
         town=name,
         cards=town_cards(name),
+        upcoming_games=upcoming_games_for_town(name),
     )
 
 

@@ -1,5 +1,5 @@
 {% macro game_card(game, show_score=False) %}
-<li class="jbl-game">
+<li class="jbl-game" data-jbl-home-team="{{ game.home_team|jbl_team_slug }}" data-jbl-away-team="{{ game.away_team|jbl_team_slug }}">
     <div class="jbl-game-meta">
         {% if game.division %}
         <a href="{{ url_for('jbl.league', slug=game.division|jbl_division_slug) }}">{{ game.division }}</a>
@@ -10,18 +10,18 @@
     </div>
     {% if show_score and game.is_played %}
     <div class="jbl-scoreline">
-        <a class="jbl-team {% if game.away_score > game.home_score %}jbl-winner{% endif %}" href="{{ url_for('jbl.team', slug=game.away_team|jbl_team_slug) }}">{{ game.away_team }}</a>
+        <a class="jbl-team {% if game.away_score > game.home_score %}jbl-winner{% endif %}" href="{{ url_for('jbl.team', slug=game.away_team|jbl_team_slug) }}" data-jbl-team="{{ game.away_team|jbl_team_slug }}">{{ game.away_team }}</a>
         <span class="jbl-score">{{ game.away_score }}</span>
     </div>
     <div class="jbl-scoreline">
-        <a class="jbl-team {% if game.home_score > game.away_score %}jbl-winner{% endif %}" href="{{ url_for('jbl.team', slug=game.home_team|jbl_team_slug) }}">{{ game.home_team }}</a>
+        <a class="jbl-team {% if game.home_score > game.away_score %}jbl-winner{% endif %}" href="{{ url_for('jbl.team', slug=game.home_team|jbl_team_slug) }}" data-jbl-team="{{ game.home_team|jbl_team_slug }}">{{ game.home_team }}</a>
         <span class="jbl-score">{{ game.home_score }}</span>
     </div>
     {% else %}
     <div class="jbl-game-teams">
-        <a class="jbl-team" href="{{ url_for('jbl.team', slug=game.away_team|jbl_team_slug) }}">{{ game.away_team }}</a>
+        <a class="jbl-team" href="{{ url_for('jbl.team', slug=game.away_team|jbl_team_slug) }}" data-jbl-team="{{ game.away_team|jbl_team_slug }}">{{ game.away_team }}</a>
         <span class="jbl-at">at</span>
-        <a class="jbl-team" href="{{ url_for('jbl.team', slug=game.home_team|jbl_team_slug) }}">{{ game.home_team }}</a>
+        <a class="jbl-team" href="{{ url_for('jbl.team', slug=game.home_team|jbl_team_slug) }}" data-jbl-team="{{ game.home_team|jbl_team_slug }}">{{ game.home_team }}</a>
     </div>
     {% endif %}
     {% if game|jbl_gym %}

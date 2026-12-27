@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "jbl/_game.html" import game_card %}
 {% from "jbl/_section.html" import jbl_section, jbl_star %}
 
 {% block title %}{{ town }} · JBL{% endblock %}
@@ -21,9 +22,9 @@
     {% call jbl_section("teams", "Teams") %}
         <ul class="jbl-team-list">
             {% for card in cards %}
-            <li class="jbl-team-row">
+            <li class="jbl-team-row" data-jbl-team="{{ card.standing.team|jbl_team_slug }}">
                 <div>
-                    <a class="jbl-team" href="{{ url_for('jbl.team', slug=card.standing.team|jbl_team_slug) }}">{{ card.standing.team }}</a>
+                    <a class="jbl-team" href="{{ url_for('jbl.team', slug=card.standing.team|jbl_team_slug) }}" data-jbl-team="{{ card.standing.team|jbl_team_slug }}">{{ card.standing.team }}</a>
                     <div class="jbl-game-meta">
                         {% if card.division %}
                         <a href="{{ url_for('jbl.league', slug=card.division|jbl_division_slug) }}">{{ card.division }}</a>
@@ -66,6 +67,25 @@
             </li>
             {% endfor %}
         </ul>
+    {% endcall %}
+
+    {% call jbl_section("upcoming", "Upcoming games") %}
+        <div class="jbl-toggle" role="group" aria-label="Upcoming games filter">
+            <button type="button" class="jbl-toggle-btn" data-jbl-town-filter="all">All</button>
+            <button type="button" class="jbl-toggle-btn jbl-toggle-on" data-jbl-town-filter="home">Home</button>
+        </div>
+        {% if upcoming_games %}
+        <ul class="jbl-games jbl-town-upcoming-home" id="jbl-town-upcoming">
+            {% for item in upcoming_games %}
+            <li class="jbl-town-game" data-jbl-in-town="{% if item.home_in_town %}1{% else %}0{% endif %}">
+                {{ game_card(item.game) }}
+            </li>
+            {% endfor %}
+        </ul>
+        <p class="jbl-message" id="jbl-town-upcoming-empty" hidden>No upcoming home games are stored.</p>
+        {% else %}
+        <p class="jbl-message">No upcoming games are stored.</p>
+        {% endif %}
     {% endcall %}
 </div>
 {% endblock %}

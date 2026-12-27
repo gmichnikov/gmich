@@ -34,7 +34,22 @@
         </div>
     </details>
 
+    <details class="jbl-card jbl-section" id="favorite-scores" hidden open>
+        <summary class="jbl-heading">Favorite scores</summary>
+        <div class="jbl-section-body">
+            <ul class="jbl-games" id="jbl-favorite-scores"></ul>
+        </div>
+    </details>
+
+    <details class="jbl-card jbl-section" id="favorite-upcoming" hidden open>
+        <summary class="jbl-heading">Favorite upcoming</summary>
+        <div class="jbl-section-body">
+            <ul class="jbl-games" id="jbl-favorite-upcoming"></ul>
+        </div>
+    </details>
+
     {% call jbl_section("leagues", "Leagues") %}
+        <div class="jbl-division-grid">
         {% for group in division_groups %}
         <div class="jbl-group">
             <h3 class="jbl-group-title">{{ group.label }}</h3>
@@ -45,6 +60,7 @@
             </ul>
         </div>
         {% endfor %}
+        </div>
     {% endcall %}
 
     {% if towns %}
@@ -62,5 +78,6 @@
 {% endblock %}
 
 {% block scripts %}
+<script type="application/json" id="jbl-favorite-games">{{ favorite_games|tojson }}</script>
 <script src="{{ url_for('jbl.static', filename='jbl.js') }}"></script>
 {% endblock %}

@@ -1,9 +1,18 @@
 """Queries for JBL league, team, and town pages."""
 
+from datetime import timedelta
+
 from app.projects.jbl.constants import DIVISION_TO_LEAGUE, LEAGUES, eastern_now_naive
-from app.projects.jbl.home import group_games_by_time
+from app.projects.jbl.home import group_games_by_time, gym_label
 from app.projects.jbl.models import JblGame, JblStanding
-from app.projects.jbl.places import strip_division, town_for_team, town_slug
+from app.projects.jbl.places import (
+    division_slug,
+    division_sort_key,
+    strip_division,
+    team_slug,
+    town_for_team,
+    town_slug,
+)
 
 
 def _real_games():
@@ -132,7 +141,10 @@ def teams_for_town(town):
         for row in JblStanding.query.all()
         if town_for_team(row.team) == town
     ]
-    return sorted(rows, key=lambda row: (strip_division(row.team)[1] or "", row.team))
+    return sorted(
+        rows,
+        key=lambda row: (division_sort_key(strip_division(row.team)[1]), row.team),
+    )
 
 
 def next_game_for_team(team, now=None):
@@ -199,3 +211,76 @@ def town_cards(town, now=None):
 
 def town_slug_map():
     return {town_slug(town): town for town in all_towns()}
+
+
+def upcoming_games_for_town(town, now=None, days=14):
+    current = eastern_now_naive(now)
+    teams = {row.team for row in teams_for_town(town)}
+    if not teams:
+        return []
+    games = (
+        _real_games()
+        .filter(JblGame.starts_at >= current)
+        .order_by(JblGame.starts_at.asc(), JblGame.division.asc(), JblGame.home_team.asc())
+        .all()
+    )
+    town_games = [
+        game
+        for game in games
+        if game.home_team in teams or game.away_team in teams
+    ]
+    if not town_games:
+        return []
+    window_end = current + timedelta(days=days)
+    upcoming = [game for game in town_games if game.starts_at < window_end]
+    if not upcoming:
+        first_day = town_games[0].starts_at.date()
+        upcoming = [game for game in town_games if game.starts_at.date() == first_day]
+    return [
+        {
+            "game": game,
+            "home_in_town": town_for_team(game.home_team) == town,
+        }
+        for game in upcoming
+    ]
+
+
+def favorite_game_index(now=None):
+    current = eastern_now_naive(now)
+    last_by_team = {}
+    next_by_team = {}
+    games = _real_games().order_by(JblGame.starts_at.asc()).all()
+    for game in games:
+        for team in (game.home_team, game.away_team):
+            if game.is_played:
+                last_by_team[team] = game
+            if game.starts_at >= current and team not in next_by_team:
+                next_by_team[team] = game
+    index = {}
+    for row in JblStanding.query.all():
+        last_game = last_by_team.get(row.team)
+        next_game = next_by_team.get(row.team)
+        index[team_slug(row.team)] = {
+            "name": row.team,
+            "last": _game_payload(last_game) if last_game else None,
+            "next": _game_payload(next_game) if next_game else None,
+        }
+    return index
+
+
+def _game_payload(game):
+    return {
+        "id": game.id,
+        "division": game.division,
+        "division_slug": division_slug(game.division),
+        "when": game.starts_at.strftime("%a %b %-d · %-I:%M %p"),
+        "home_team": game.home_team,
+        "away_team": game.away_team,
+        "home_slug": team_slug(game.home_team),
+        "away_slug": team_slug(game.away_team),
+        "home_score": game.home_score,
+        "away_score": game.away_score,
+        "played": bool(game.is_played),
+        "gym": gym_label(game),
+        "starts_at": game.starts_at.isoformat(),
+    }

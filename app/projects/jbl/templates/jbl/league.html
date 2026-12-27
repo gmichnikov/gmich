@@ -49,9 +49,9 @@
                 </thead>
                 <tbody>
                     {% for row in standings %}
-                    <tr>
+                    <tr data-jbl-team="{{ row.team|jbl_team_slug }}">
                         <td>
-                            <a href="{{ url_for('jbl.team', slug=row.team|jbl_team_slug) }}">{{ row.team }}</a>
+                            <a href="{{ url_for('jbl.team', slug=row.team|jbl_team_slug) }}" data-jbl-team="{{ row.team|jbl_team_slug }}">{{ row.team }}</a>
                             · <a href="{{ url_for('jbl.town', slug=row.team|jbl_town_slug) }}">{{ row.team|jbl_town }}</a>
                         </td>
                         <td>{{ row.wins }}</td>

@@ -124,8 +124,10 @@ class JblPageTest(unittest.TestCase):
         self.assertIn(b"id=\"favorites\"", response.data)
         self.assertIn(b"Boys 6", response.data)
         self.assertIn(b"B6S-W", response.data)
+        self.assertIn(b"jbl-division-grid", response.data)
         self.assertIn(b"/jbl/leagues/b6s-w", response.data)
         self.assertIn(b"/jbl/towns/chester", response.data)
+        self.assertIn(b"jbl-favorite-games", response.data)
         self.assertIn(b"jbl.js", response.data)
 
     def _seed_pages(self):
@@ -184,6 +186,18 @@ class JblPageTest(unittest.TestCase):
                 is_played=True,
                 division="B6S-E",
             )
+            _add_game(
+                starts_at=datetime(2027, 1, 3, 11, 0),
+                home_team="West Orange B6S-E",
+                away_team="Summit B6S-E",
+                division="B6S-E",
+            )
+            _add_game(
+                starts_at=datetime(2027, 1, 4, 12, 0),
+                home_team="Madison B6S-E",
+                away_team="West Orange B6S-E",
+                division="B6S-E",
+            )
             db.session.commit()
 
     @patch("app.projects.jbl.routes.log_project_visit")
@@ -210,6 +224,7 @@ class JblPageTest(unittest.TestCase):
         self.assertNotIn(b'id="upcoming" open', league.data)
         self.assertIn(b'id="results" open', league.data)
         self.assertIn(b'data-jbl-fav-type="league"', league.data)
+        self.assertIn(b'data-jbl-team="denville-b6s-w"', league.data)
         self.assertIn(b"41", league.data)
         self.assertNotIn(b"West Orange B6S-E", league.data)
         self.assertNotIn(b"Madison B6S-E", league.data)
@@ -237,6 +252,12 @@ class JblPageTest(unittest.TestCase):
         self.assertIn(b"Madison B6S-E", town.data)
         self.assertIn(b"30-28", town.data)
         self.assertIn(b'data-jbl-fav-type="town"', town.data)
+        self.assertIn(b"Upcoming games", town.data)
+        self.assertIn(b'data-jbl-town-filter="all"', town.data)
+        self.assertIn(b'data-jbl-town-filter="home"', town.data)
+        self.assertIn(b"Summit B6S-E", town.data)
+        self.assertIn(b'data-jbl-in-town="1"', town.data)
+        self.assertIn(b'data-jbl-in-town="0"', town.data)
         self.assertNotIn(b"Denville B6S-W", town.data)
 
         missing = self.client.get("/jbl/leagues/not-a-league")
