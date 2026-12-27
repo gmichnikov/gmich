@@ -18,18 +18,23 @@ from app.projects.jbl.home import (
 from app.projects.jbl.models import JblFetchRun, JblGame, JblLeagueState, JblStanding
 from app.projects.jbl.pages import (
     all_towns,
-    division_standings,
-    games_for_league,
+    games_for_division,
     games_for_team,
     split_games,
-    standings_for_league,
+    standings_for_division,
     standing_for_team,
     town_cards,
     town_slug_map,
 )
 from app.projects.jbl.places import (
+    division_from_slug,
+    division_slug,
+    divisions_for_league,
+    grouped_divisions,
+    league_for_division,
     league_from_slug,
     league_slug,
+    strip_division,
     team_slug,
     town_for_team,
     town_slug,
@@ -46,6 +51,8 @@ jbl_bp = Blueprint(
 )
 jbl_bp.add_app_template_filter(gym_label, "jbl_gym")
 jbl_bp.add_app_template_filter(league_slug, "jbl_league_slug")
+jbl_bp.add_app_template_filter(division_slug, "jbl_division_slug")
+jbl_bp.add_app_template_filter(lambda team: strip_division(team)[1], "jbl_division")
 jbl_bp.add_app_template_filter(team_slug, "jbl_team_slug")
 jbl_bp.add_app_template_filter(town_for_team, "jbl_town")
 jbl_bp.add_app_template_filter(lambda team: town_slug(town_for_team(team)), "jbl_town_slug")
@@ -79,7 +86,7 @@ def index():
         slate_slots=group_games_by_time(slate_games),
         slate_count=len(slate_games),
         score_days=recent_score_days(),
-        leagues=LEAGUE_NAMES,
+        division_groups=grouped_divisions(),
         towns=all_towns(),
         fetch_open=fetch_season_open(),
         fetch_last_day=FETCH_LAST_DAY,
@@ -89,19 +96,34 @@ def index():
 
 @jbl_bp.route("/leagues/<slug>")
 def league(slug):
+    division = division_from_slug(slug)
+    if division is not None:
+        log_project_visit("jbl", f"JBL {division}")
+        games = split_games(games_for_division(division))
+        parent_league = league_for_division(division)
+        sibling_divisions = divisions_for_league(parent_league)
+        return render_template(
+            "jbl/league.html",
+            division=division,
+            parent_league=parent_league,
+            show_parent=len(sibling_divisions) > 1,
+            standings=standings_for_division(division),
+            upcoming_days=games["upcoming_days"],
+            result_days=games["result_days"],
+            unscored=games["unscored"],
+        )
+
     name = league_from_slug(slug)
     if name is None:
         abort(404)
+    divisions = divisions_for_league(name)
+    if len(divisions) < 2:
+        abort(404)
     log_project_visit("jbl", f"JBL {name}")
-    games = split_games(games_for_league(name))
     return render_template(
-        "jbl/league.html",
+        "jbl/league_chooser.html",
         league=name,
-        standings=standings_for_league(name),
-        division_tables=division_standings(name),
-        upcoming_days=games["upcoming_days"],
-        result_days=games["result_days"],
-        unscored=games["unscored"],
+        divisions=divisions,
     )
 
 
@@ -112,9 +134,11 @@ def team(slug):
         abort(404)
     log_project_visit("jbl", f"JBL {name}")
     games = split_games(games_for_team(name))
+    _base, division = strip_division(name)
     return render_template(
         "jbl/team.html",
         team=name,
+        division=division,
         standing=standing_for_team(name),
         upcoming_days=games["upcoming_days"],
         result_days=games["result_days"],

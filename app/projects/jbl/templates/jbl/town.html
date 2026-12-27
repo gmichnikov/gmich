@@ -21,7 +21,11 @@
                 <div>
                     <a class="jbl-team" href="{{ url_for('jbl.team', slug=card.standing.team|jbl_team_slug) }}">{{ card.standing.team }}</a>
                     <div class="jbl-game-meta">
-                        <a href="{{ url_for('jbl.league', slug=card.standing.league|jbl_league_slug) }}">{{ card.standing.league }}</a>
+                        {% if card.division %}
+                        <a href="{{ url_for('jbl.league', slug=card.division|jbl_division_slug) }}">{{ card.division }}</a>
+                        {% else %}
+                        {{ card.standing.league }}
+                        {% endif %}
                         · {{ card.standing.wins }}-{{ card.standing.losses }}{% if card.standing.ties %}-{{ card.standing.ties }}{% endif %}
                     </div>
                 </div>

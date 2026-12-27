@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "jbl/_game.html" import game_slots %}
 
-{% block title %}{{ league }} · JBL{% endblock %}
+{% block title %}{{ division }} · JBL{% endblock %}
 
 {% block styles %}
 <link rel="stylesheet" href="{{ url_for('jbl.static', filename='jbl.css') }}">
@@ -10,8 +10,13 @@
 {% block content %}
 <div class="jbl-page">
     <header class="jbl-header">
-        <p class="jbl-crumb"><a href="{{ url_for('jbl.index') }}">JBL</a></p>
-        <h1 class="jbl-title">{{ league }}</h1>
+        <p class="jbl-crumb">
+            <a href="{{ url_for('jbl.index') }}">JBL</a>
+            {% if show_parent %}
+            · <a href="{{ url_for('jbl.league', slug=parent_league|jbl_league_slug) }}">{{ parent_league }}</a>
+            {% endif %}
+        </p>
+        <h1 class="jbl-title">{{ division }}</h1>
         <p class="jbl-intro">Standings, remaining games, and results.</p>
     </header>
 
@@ -53,34 +58,6 @@
         <p class="jbl-message">No standings are stored for this league.</p>
         {% endif %}
     </section>
-
-    {% for group in division_tables %}
-    <section class="jbl-card">
-        <h2 class="jbl-heading">{{ group.division }} standings</h2>
-        <div class="jbl-table-wrap">
-            <table class="jbl-table">
-                <thead>
-                    <tr>
-                        <th>Team</th>
-                        <th>W</th>
-                        <th>L</th>
-                        <th>Pts</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for row in group.rows %}
-                    <tr>
-                        <td><a href="{{ url_for('jbl.team', slug=row.team|jbl_team_slug) }}">{{ row.team }}</a></td>
-                        <td>{{ row.wins }}</td>
-                        <td>{{ row.losses }}</td>
-                        <td>{{ row.points }}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </section>
-    {% endfor %}
 
     <section class="jbl-card">
         <h2 class="jbl-heading">Upcoming games</h2>

@@ -72,11 +72,16 @@
 
     <section class="jbl-card">
         <h2 class="jbl-heading">Leagues</h2>
-        <ul class="jbl-league-list">
-            {% for league in leagues %}
-            <li class="jbl-league-item"><a href="{{ url_for('jbl.league', slug=league|jbl_league_slug) }}">{{ league }}</a></li>
-            {% endfor %}
-        </ul>
+        {% for group in division_groups %}
+        <div class="jbl-group">
+            <h3 class="jbl-group-title">{{ group.label }}</h3>
+            <ul class="jbl-league-list">
+                {% for division in group.divisions %}
+                <li class="jbl-league-item"><a href="{{ url_for('jbl.league', slug=division|jbl_division_slug) }}">{{ division }}</a></li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endfor %}
     </section>
 
     <section class="jbl-card">

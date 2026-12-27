@@ -1,9 +1,9 @@
 """Queries for JBL league, team, and town pages."""
 
-from app.projects.jbl.constants import LEAGUES, eastern_now_naive
+from app.projects.jbl.constants import DIVISION_TO_LEAGUE, LEAGUES, eastern_now_naive
 from app.projects.jbl.home import group_games_by_time
 from app.projects.jbl.models import JblGame, JblStanding
-from app.projects.jbl.places import town_for_team, town_slug
+from app.projects.jbl.places import strip_division, town_for_team, town_slug
 
 
 def _real_games():
@@ -15,6 +15,18 @@ def standings_for_league(league):
     return sorted(rows, key=lambda row: (-row.points, -row.wins, row.team))
 
 
+def standings_for_division(division):
+    league = DIVISION_TO_LEAGUE.get(division)
+    if league is None:
+        return []
+    rows = [
+        row
+        for row in standings_for_league(league)
+        if row.team.endswith(f" {division}")
+    ]
+    return rows
+
+
 def standing_for_team(team):
     return JblStanding.query.filter_by(team=team).first()
 
@@ -24,6 +36,15 @@ def games_for_league(league):
         _real_games()
         .filter_by(league=league)
         .order_by(JblGame.starts_at.asc(), JblGame.division.asc(), JblGame.home_team.asc())
+        .all()
+    )
+
+
+def games_for_division(division):
+    return (
+        _real_games()
+        .filter_by(division=division)
+        .order_by(JblGame.starts_at.asc(), JblGame.home_team.asc())
         .all()
     )
 
@@ -111,7 +132,7 @@ def teams_for_town(town):
         for row in JblStanding.query.all()
         if town_for_team(row.team) == town
     ]
-    return sorted(rows, key=lambda row: (row.league, row.team))
+    return sorted(rows, key=lambda row: (strip_division(row.team)[1] or "", row.team))
 
 
 def next_game_for_team(team, now=None):
@@ -130,9 +151,11 @@ def next_game_for_team(team, now=None):
 def town_cards(town, now=None):
     cards = []
     for row in teams_for_town(town):
+        _base, division = strip_division(row.team)
         cards.append(
             {
                 "standing": row,
+                "division": division,
                 "next_game": next_game_for_team(row.team, now=now),
             }
         )

@@ -1,6 +1,15 @@
 import unittest
 
-from app.projects.jbl.places import league_from_slug, league_slug, team_slug, town_for_team, town_slug
+from app.projects.jbl.places import (
+    division_from_slug,
+    division_slug,
+    grouped_divisions,
+    league_from_slug,
+    league_slug,
+    team_slug,
+    town_for_team,
+    town_slug,
+)
 
 
 class PlacesTest(unittest.TestCase):
@@ -8,6 +17,15 @@ class PlacesTest(unittest.TestCase):
         self.assertEqual(league_slug("B6 - Silver"), "b6-silver")
         self.assertEqual(league_from_slug("b6-silver"), "B6 - Silver")
         self.assertIsNone(league_from_slug("nope"))
+
+    def test_division_slugs_and_groups(self):
+        self.assertEqual(division_slug("B6S-E"), "b6s-e")
+        self.assertEqual(division_from_slug("b6s-w"), "B6S-W")
+        self.assertEqual(division_from_slug("b6-gold"), "B6-Gold")
+        self.assertIsNone(division_from_slug("b6-silver"))
+        groups = {group["label"]: group["divisions"] for group in grouped_divisions()}
+        self.assertEqual(groups["Boys 6"], ["B6-Gold", "B6B-E", "B6B-W", "B6S-E", "B6S-W"])
+        self.assertEqual(sum(len(group["divisions"]) for group in grouped_divisions()), 42)
 
     def test_team_and_town_mapping(self):
         self.assertEqual(team_slug("Denville B6S-W"), "denville-b6s-w")

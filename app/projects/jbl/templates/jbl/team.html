@@ -12,8 +12,8 @@
     <header class="jbl-header">
         <p class="jbl-crumb">
             <a href="{{ url_for('jbl.index') }}">JBL</a>
-            {% if standing %}
-            · <a href="{{ url_for('jbl.league', slug=standing.league|jbl_league_slug) }}">{{ standing.league }}</a>
+            {% if division %}
+            · <a href="{{ url_for('jbl.league', slug=division|jbl_division_slug) }}">{{ division }}</a>
             {% endif %}
             · <a href="{{ url_for('jbl.town', slug=team|jbl_town_slug) }}">{{ team|jbl_town }}</a>
         </p>

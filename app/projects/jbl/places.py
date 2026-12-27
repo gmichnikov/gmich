@@ -2,7 +2,7 @@
 
 import re
 
-from app.projects.jbl.constants import DIVISION_TO_LEAGUE, LEAGUE_NAMES
+from app.projects.jbl.constants import DIVISION_TO_LEAGUE, LEAGUE_NAMES, LEAGUES
 
 DIVISIONS_BY_LENGTH = sorted(DIVISION_TO_LEAGUE, key=len, reverse=True)
 
@@ -68,8 +68,11 @@ TOWNS = sorted(
     reverse=True,
 )
 
+DIVISION_NAMES = [division for league in LEAGUES for division in league["divisions"]]
 LEAGUE_BY_SLUG = {}
 SLUG_BY_LEAGUE = {}
+DIVISION_BY_SLUG = {}
+SLUG_BY_DIVISION = {}
 
 
 def slugify(value):
@@ -83,6 +86,11 @@ for _league_name in LEAGUE_NAMES:
     LEAGUE_BY_SLUG[_slug] = _league_name
     SLUG_BY_LEAGUE[_league_name] = _slug
 
+for _division_name in DIVISION_NAMES:
+    _slug = slugify(_division_name)
+    DIVISION_BY_SLUG[_slug] = _division_name
+    SLUG_BY_DIVISION[_division_name] = _slug
+
 
 def league_from_slug(slug):
     return LEAGUE_BY_SLUG.get(slug)
@@ -90,6 +98,43 @@ def league_from_slug(slug):
 
 def league_slug(name):
     return SLUG_BY_LEAGUE.get(name) or slugify(name)
+
+
+def division_from_slug(slug):
+    return DIVISION_BY_SLUG.get(slug)
+
+
+def division_slug(name):
+    return SLUG_BY_DIVISION.get(name) or slugify(name)
+
+
+def league_for_division(division):
+    return DIVISION_TO_LEAGUE.get(division)
+
+
+def divisions_for_league(league):
+    for item in LEAGUES:
+        if item["name"] == league:
+            return list(item["divisions"])
+    return []
+
+
+def division_group_label(league_name):
+    gender = "Boys" if (league_name or "").startswith("B") else "Girls"
+    grade = (league_name or " ")[1]
+    return f"{gender} {grade}"
+
+
+def grouped_divisions():
+    groups = []
+    by_label = {}
+    for league in LEAGUES:
+        label = division_group_label(league["name"])
+        if label not in by_label:
+            by_label[label] = []
+            groups.append({"label": label, "divisions": by_label[label]})
+        by_label[label].extend(league["divisions"])
+    return groups
 
 
 def team_slug(team):

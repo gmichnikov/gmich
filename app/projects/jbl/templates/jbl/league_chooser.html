@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block title %}{{ league }} · JBL{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('jbl.static', filename='jbl.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="jbl-page">
+    <header class="jbl-header">
+        <p class="jbl-crumb"><a href="{{ url_for('jbl.index') }}">JBL</a></p>
+        <h1 class="jbl-title">{{ league }}</h1>
+        <p class="jbl-intro">Choose East or West.</p>
+    </header>
+
+    <section class="jbl-card">
+        <ul class="jbl-league-list">
+            {% for division in divisions %}
+            <li class="jbl-league-item"><a href="{{ url_for('jbl.league', slug=division|jbl_division_slug) }}">{{ division }}</a></li>
+            {% endfor %}
+        </ul>
+    </section>
+</div>
+{% endblock %}

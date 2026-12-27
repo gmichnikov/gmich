@@ -83,6 +83,16 @@
     font-size: 1.15rem;
 }
 
+.jbl-group + .jbl-group {
+    margin-top: 0.9rem;
+}
+
+.jbl-group-title {
+    margin: 0 0 0.45rem;
+    color: #52606d;
+    font-size: 0.92rem;
+}
+
 .jbl-day + .jbl-day {
     margin-top: 1.1rem;
 }

@@ -1,8 +1,8 @@
 {% macro game_card(game, show_score=False) %}
 <li class="jbl-game">
     <div class="jbl-game-meta">
-        {% if game.league %}
-        <a href="{{ url_for('jbl.league', slug=game.league|jbl_league_slug) }}">{{ game.division }}</a>
+        {% if game.division %}
+        <a href="{{ url_for('jbl.league', slug=game.division|jbl_division_slug) }}">{{ game.division }}</a>
         {% else %}
         {{ game.division }}
         {% endif %}

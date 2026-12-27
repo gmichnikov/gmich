@@ -129,8 +129,9 @@ class JblPageTest(unittest.TestCase):
         self.assertIn(b"Basking Ridge White B6B-W", response.data)
         self.assertIn(b"38", response.data)
         self.assertNotIn(b">0</span>", response.data)
-        self.assertIn(b"B6 - Silver", response.data)
-        self.assertIn(b"/jbl/leagues/b6-silver", response.data)
+        self.assertIn(b"Boys 6", response.data)
+        self.assertIn(b"B6S-W", response.data)
+        self.assertIn(b"/jbl/leagues/b6s-w", response.data)
         self.assertIn(b"/jbl/teams/chester-b6s-w", response.data)
         self.assertIn(b"/jbl/towns/chester", response.data)
 
@@ -181,6 +182,15 @@ class JblPageTest(unittest.TestCase):
                 away_score=38,
                 is_played=True,
             )
+            _add_game(
+                starts_at=datetime(2026, 12, 21, 18, 0),
+                home_team="West Orange B6S-E",
+                away_team="Madison B6S-E",
+                home_score=30,
+                away_score=28,
+                is_played=True,
+                division="B6S-E",
+            )
             db.session.commit()
 
     @patch("app.projects.jbl.routes.log_project_visit")
@@ -188,23 +198,34 @@ class JblPageTest(unittest.TestCase):
     def test_league_team_and_town_pages(self, _now, _log):
         self._seed_pages()
 
-        league = self.client.get("/jbl/leagues/b6-silver")
+        chooser = self.client.get("/jbl/leagues/b6-silver")
+        self.assertEqual(chooser.status_code, 200)
+        self.assertIn(b"Choose East or West.", chooser.data)
+        self.assertIn(b"/jbl/leagues/b6s-e", chooser.data)
+        self.assertIn(b"/jbl/leagues/b6s-w", chooser.data)
+        self.assertNotIn(b"Denville B6S-W", chooser.data)
+
+        league = self.client.get("/jbl/leagues/b6s-w")
         self.assertEqual(league.status_code, 200)
-        self.assertIn(b"B6 - Silver", league.data)
+        self.assertIn(b"B6S-W", league.data)
         self.assertIn(b"Denville B6S-W", league.data)
-        self.assertIn(b"B6S-W standings", league.data)
         self.assertIn(b"Upcoming games", league.data)
         self.assertIn(b"41", league.data)
+        self.assertNotIn(b"West Orange B6S-E", league.data)
+        self.assertNotIn(b"Madison B6S-E", league.data)
+        self.assertIn(b"/jbl/leagues/b6-silver", league.data)
 
         team = self.client.get("/jbl/teams/denville-b6s-w")
         self.assertEqual(team.status_code, 200)
         self.assertIn(b"5-0", team.data)
         self.assertIn(b"Chester B6S-W", team.data)
+        self.assertIn(b"/jbl/leagues/b6s-w", team.data)
         self.assertIn(b"/jbl/towns/denville", team.data)
 
         town = self.client.get("/jbl/towns/west-orange")
         self.assertEqual(town.status_code, 200)
         self.assertIn(b"West Orange B6S-E", town.data)
+        self.assertIn(b"/jbl/leagues/b6s-e", town.data)
         self.assertNotIn(b"Denville B6S-W", town.data)
 
         missing = self.client.get("/jbl/leagues/not-a-league")
