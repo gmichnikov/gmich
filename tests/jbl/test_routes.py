@@ -76,8 +76,7 @@ class JblPageTest(unittest.TestCase):
         self.assertIn(b"jbl-page", response.data)
 
     @patch("app.projects.jbl.routes.log_project_visit")
-    @patch("app.projects.jbl.home.eastern_now_naive", return_value=datetime(2026, 12, 26, 22, 0))
-    def test_home_page_shows_next_slate_and_scores(self, _now, _log):
+    def test_home_page_routes_to_leagues_and_towns(self, _log):
         with self.app.app_context():
             db.session.add(
                 JblFetchRun(
@@ -120,20 +119,14 @@ class JblPageTest(unittest.TestCase):
         response = self.client.get("/jbl/")
         self.assertEqual(response.status_code, 200)
         self.assertIn(b"Updated Dec 26, 10:16 PM ET.", response.data)
-        self.assertIn(b"Next games", response.data)
-        self.assertIn(b"Saturday, January 2", response.data)
-        self.assertIn(b"Chester B6S-W", response.data)
-        self.assertIn(b"Denville B6S-W", response.data)
-        self.assertNotIn(b"Old Unplayed Home", response.data)
-        self.assertIn(b"Latest scores", response.data)
-        self.assertIn(b"Basking Ridge White B6B-W", response.data)
-        self.assertIn(b"38", response.data)
-        self.assertNotIn(b">0</span>", response.data)
+        self.assertNotIn(b"Next games", response.data)
+        self.assertNotIn(b"Latest scores", response.data)
+        self.assertIn(b"id=\"favorites\"", response.data)
         self.assertIn(b"Boys 6", response.data)
         self.assertIn(b"B6S-W", response.data)
         self.assertIn(b"/jbl/leagues/b6s-w", response.data)
-        self.assertIn(b"/jbl/teams/chester-b6s-w", response.data)
         self.assertIn(b"/jbl/towns/chester", response.data)
+        self.assertIn(b"jbl.js", response.data)
 
     def _seed_pages(self):
         with self.app.app_context():
@@ -210,6 +203,13 @@ class JblPageTest(unittest.TestCase):
         self.assertIn(b"B6S-W", league.data)
         self.assertIn(b"Denville B6S-W", league.data)
         self.assertIn(b"Upcoming games", league.data)
+        self.assertIn(b'href="#standings"', league.data)
+        self.assertIn(b'href="#upcoming"', league.data)
+        self.assertIn(b'href="#results"', league.data)
+        self.assertIn(b'id="upcoming"', league.data)
+        self.assertNotIn(b'id="upcoming" open', league.data)
+        self.assertIn(b'id="results" open', league.data)
+        self.assertIn(b'data-jbl-fav-type="league"', league.data)
         self.assertIn(b"41", league.data)
         self.assertNotIn(b"West Orange B6S-E", league.data)
         self.assertNotIn(b"Madison B6S-E", league.data)
@@ -219,6 +219,10 @@ class JblPageTest(unittest.TestCase):
         self.assertEqual(team.status_code, 200)
         self.assertIn(b"5-0", team.data)
         self.assertIn(b"Chester B6S-W", team.data)
+        self.assertIn(b'href="#upcoming"', team.data)
+        self.assertIn(b'href="#results"', team.data)
+        self.assertIn(b'id="upcoming" open', team.data)
+        self.assertIn(b'data-jbl-fav-type="team"', team.data)
         self.assertIn(b"/jbl/leagues/b6s-w", team.data)
         self.assertIn(b"/jbl/towns/denville", team.data)
 
@@ -226,6 +230,13 @@ class JblPageTest(unittest.TestCase):
         self.assertEqual(town.status_code, 200)
         self.assertIn(b"West Orange B6S-E", town.data)
         self.assertIn(b"/jbl/leagues/b6s-e", town.data)
+        self.assertIn(b"1-3", town.data)
+        self.assertIn(b"5 pts", town.data)
+        self.assertIn(b"1st of 1", town.data)
+        self.assertIn(b"Last:", town.data)
+        self.assertIn(b"Madison B6S-E", town.data)
+        self.assertIn(b"30-28", town.data)
+        self.assertIn(b'data-jbl-fav-type="town"', town.data)
         self.assertNotIn(b"Denville B6S-W", town.data)
 
         missing = self.client.get("/jbl/leagues/not-a-league")

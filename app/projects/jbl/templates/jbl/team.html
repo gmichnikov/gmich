@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% from "jbl/_game.html" import game_slots %}
+{% from "jbl/_game.html" import game_slots, game_card %}
+{% from "jbl/_section.html" import jbl_section, jbl_star %}
 
 {% block title %}{{ team }} · JBL{% endblock %}
 
@@ -17,14 +18,23 @@
             {% endif %}
             · <a href="{{ url_for('jbl.town', slug=team|jbl_town_slug) }}">{{ team|jbl_town }}</a>
         </p>
-        <h1 class="jbl-title">{{ team }}</h1>
+        <div class="jbl-title-row">
+            <h1 class="jbl-title">{{ team }}</h1>
+            {{ jbl_star("team", team|jbl_team_slug, team, url_for("jbl.team", slug=team|jbl_team_slug)) }}
+        </div>
         {% if standing %}
         <p class="jbl-intro">{{ standing.wins }}-{{ standing.losses }}{% if standing.ties %}-{{ standing.ties }}{% endif %} · {{ standing.points }} pts · PF {{ standing.points_for }} · PA {{ standing.points_against }}</p>
         {% endif %}
+        <nav class="jbl-jump" aria-label="On this page">
+            <a href="#upcoming">Upcoming</a>
+            <a href="#results">Results</a>
+            {% if unscored %}
+            <a href="#unscored">No score yet</a>
+            {% endif %}
+        </nav>
     </header>
 
-    <section class="jbl-card">
-        <h2 class="jbl-heading">Upcoming games</h2>
+    {% call jbl_section("upcoming", "Upcoming games") %}
         {% if upcoming_days %}
         {% for section in upcoming_days %}
         <div class="jbl-day">
@@ -35,10 +45,9 @@
         {% else %}
         <p class="jbl-message">No upcoming games are stored.</p>
         {% endif %}
-    </section>
+    {% endcall %}
 
-    <section class="jbl-card">
-        <h2 class="jbl-heading">Results</h2>
+    {% call jbl_section("results", "Results") %}
         {% if result_days %}
         {% for section in result_days %}
         <div class="jbl-day">
@@ -49,18 +58,20 @@
         {% else %}
         <p class="jbl-message">No results are stored yet.</p>
         {% endif %}
-    </section>
+    {% endcall %}
 
     {% if unscored %}
-    <section class="jbl-card">
-        <h2 class="jbl-heading">No score yet</h2>
+    {% call jbl_section("unscored", "No score yet") %}
         <ul class="jbl-games">
             {% for game in unscored %}
-            {% from "jbl/_game.html" import game_card %}
             {{ game_card(game) }}
             {% endfor %}
         </ul>
-    </section>
+    {% endcall %}
     {% endif %}
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('jbl.static', filename='jbl.js') }}"></script>
 {% endblock %}

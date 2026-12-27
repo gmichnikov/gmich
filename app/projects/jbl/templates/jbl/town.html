@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "jbl/_section.html" import jbl_section, jbl_star %}
 
 {% block title %}{{ town }} · JBL{% endblock %}
 
@@ -10,11 +11,14 @@
 <div class="jbl-page">
     <header class="jbl-header">
         <p class="jbl-crumb"><a href="{{ url_for('jbl.index') }}">JBL</a> · <a href="{{ url_for('jbl.towns') }}">Towns</a></p>
-        <h1 class="jbl-title">{{ town }}</h1>
+        <div class="jbl-title-row">
+            <h1 class="jbl-title">{{ town }}</h1>
+            {{ jbl_star("town", town|jbl_town_slug_name, town, url_for("jbl.town", slug=town|jbl_town_slug_name)) }}
+        </div>
         <p class="jbl-intro">{{ cards|length }} team{% if cards|length != 1 %}s{% endif %}</p>
     </header>
 
-    <section class="jbl-card">
+    {% call jbl_section("teams", "Teams") %}
         <ul class="jbl-team-list">
             {% for card in cards %}
             <li class="jbl-team-row">
@@ -27,7 +31,25 @@
                         {{ card.standing.league }}
                         {% endif %}
                         · {{ card.standing.wins }}-{{ card.standing.losses }}{% if card.standing.ties %}-{{ card.standing.ties }}{% endif %}
+                        · {{ card.standing.points }} pts
+                        {% if card.place_label %}
+                        · {{ card.place_label }} of {{ card.field_size }}
+                        {% endif %}
                     </div>
+                </div>
+                <div class="jbl-last-game">
+                    {% if card.last_game %}
+                    Last: {{ card.last_game.starts_at.strftime('%b %-d') }}
+                    {% if card.last_game.home_team == card.standing.team %}
+                    vs {{ card.last_game.away_team }}
+                    {{ card.last_game.home_score }}-{{ card.last_game.away_score }}
+                    {% else %}
+                    at {{ card.last_game.home_team }}
+                    {{ card.last_game.away_score }}-{{ card.last_game.home_score }}
+                    {% endif %}
+                    {% else %}
+                    No result stored yet
+                    {% endif %}
                 </div>
                 <div class="jbl-next-game">
                     {% if card.next_game %}
@@ -44,6 +66,10 @@
             </li>
             {% endfor %}
         </ul>
-    </section>
+    {% endcall %}
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('jbl.static', filename='jbl.js') }}"></script>
 {% endblock %}

@@ -18,10 +18,48 @@
     margin-bottom: 0.75rem;
 }
 
+.jbl-title-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
 .jbl-title {
     margin: 0 0 0.35rem;
     font-size: 1.6rem;
     line-height: 1.2;
+}
+
+.jbl-star {
+    flex: 0 0 auto;
+    margin: 0;
+    padding: 0.1rem 0.2rem;
+    border: 0;
+    background: transparent;
+    color: #7b8794;
+    font-size: 1.45rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.jbl-star-on {
+    color: #c58b12;
+}
+
+.jbl-jump {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-top: 0.7rem;
+}
+
+.jbl-jump a {
+    padding: 0.28rem 0.55rem;
+    border-radius: 999px;
+    background: #eef2ff;
+    color: #2f3b63;
+    font-size: 0.86rem;
 }
 
 .jbl-intro,
@@ -49,6 +87,7 @@
 .jbl-header a,
 .jbl-status-link a,
 .jbl-crumb a,
+.jbl-jump a,
 .jbl-game a,
 .jbl-table a,
 .jbl-league-item a,
@@ -60,6 +99,7 @@
 .jbl-header a:hover,
 .jbl-status-link a:hover,
 .jbl-crumb a:hover,
+.jbl-jump a:hover,
 .jbl-game a:hover,
 .jbl-table a:hover,
 .jbl-league-item a:hover,
@@ -81,6 +121,40 @@
 .jbl-heading {
     margin: 0 0 0.75rem;
     font-size: 1.15rem;
+}
+
+.jbl-section {
+    padding: 0;
+}
+
+.jbl-section > .jbl-heading {
+    margin: 0;
+    padding: 1rem;
+    cursor: pointer;
+    list-style: none;
+}
+
+.jbl-section > .jbl-heading::-webkit-details-marker {
+    display: none;
+}
+
+.jbl-section > .jbl-heading::before {
+    content: "▸";
+    display: inline-block;
+    width: 1rem;
+    color: #52606d;
+}
+
+.jbl-section[open] > .jbl-heading::before {
+    content: "▾";
+}
+
+.jbl-section-body {
+    padding: 0 1rem 1rem;
+}
+
+.jbl-section[hidden] {
+    display: none;
 }
 
 .jbl-group + .jbl-group {
@@ -209,6 +283,7 @@
     background: #f8fafc;
 }
 
+.jbl-last-game,
 .jbl-next-game {
     color: #52606d;
     font-size: 0.88rem;

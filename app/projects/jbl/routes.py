@@ -9,11 +9,8 @@ from app.projects.jbl.constants import (
 )
 from app.projects.jbl.home import (
     format_updated_at,
-    group_games_by_time,
     gym_label,
     latest_success_run,
-    next_slate,
-    recent_score_days,
 )
 from app.projects.jbl.models import JblFetchRun, JblGame, JblLeagueState, JblStanding
 from app.projects.jbl.pages import (
@@ -78,14 +75,9 @@ def _team_from_slug(slug):
 def index():
     log_project_visit("jbl", "JBL")
     last_success = latest_success_run()
-    slate_day, slate_games = next_slate()
     return render_template(
         "jbl/index.html",
         updated_at=format_updated_at(last_success),
-        slate_day=slate_day,
-        slate_slots=group_games_by_time(slate_games),
-        slate_count=len(slate_games),
-        score_days=recent_score_days(),
         division_groups=grouped_divisions(),
         towns=all_towns(),
         fetch_open=fetch_season_open(),

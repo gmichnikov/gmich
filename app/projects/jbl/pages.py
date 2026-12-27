@@ -148,15 +148,50 @@ def next_game_for_team(team, now=None):
     )
 
 
+def last_game_for_team(team):
+    return (
+        _real_games()
+        .filter(
+            ((JblGame.home_team == team) | (JblGame.away_team == team)),
+            JblGame.is_played.is_(True),
+        )
+        .order_by(JblGame.starts_at.desc())
+        .first()
+    )
+
+
+def ordinal(place):
+    if place is None:
+        return None
+    if 10 <= place % 100 <= 20:
+        suffix = "th"
+    else:
+        suffix = {1: "st", 2: "nd", 3: "rd"}.get(place % 10, "th")
+    return f"{place}{suffix}"
+
+
+def division_place(team, division):
+    rows = standings_for_division(division) if division else []
+    for index, row in enumerate(rows, start=1):
+        if row.team == team:
+            return index, len(rows)
+    return None, len(rows)
+
+
 def town_cards(town, now=None):
     cards = []
     for row in teams_for_town(town):
         _base, division = strip_division(row.team)
+        place, field_size = division_place(row.team, division)
         cards.append(
             {
                 "standing": row,
                 "division": division,
+                "place": place,
+                "place_label": ordinal(place),
+                "field_size": field_size,
                 "next_game": next_game_for_team(row.team, now=now),
+                "last_game": last_game_for_team(row.team),
             }
         )
     return cards

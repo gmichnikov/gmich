@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "jbl/_section.html" import jbl_section %}
 
 {% block title %}JBL status{% endblock %}
 
@@ -19,8 +20,7 @@
         {% endif %}
     </header>
 
-    <section class="jbl-card">
-        <h2 class="jbl-heading">Fetch status</h2>
+    {% call jbl_section("fetch-status", "Fetch status") %}
         {% if last_run %}
         <dl class="jbl-stats">
             <div><dt>Last run</dt><dd>{{ last_run.started_at.strftime('%b %-d, %Y %-I:%M %p UTC') }} · {{ last_run.status }}</dd></div>
@@ -35,10 +35,9 @@
         {% else %}
         <p class="jbl-message">No fetch has been saved yet. After the database is migrated, run <code>flask jbl pull</code>.</p>
         {% endif %}
-    </section>
+    {% endcall %}
 
-    <section class="jbl-card">
-        <h2 class="jbl-heading">Leagues</h2>
+    {% call jbl_section("status-leagues", "Leagues") %}
         <div class="jbl-table-wrap">
             <table class="jbl-table">
                 <thead>
@@ -70,10 +69,9 @@
                 </tbody>
             </table>
         </div>
-    </section>
+    {% endcall %}
 
-    <section class="jbl-card">
-        <h2 class="jbl-heading">Recent played games</h2>
+    {% call jbl_section("recent-games", "Recent played games") %}
         {% if recent_games %}
         <div class="jbl-table-wrap">
             <table class="jbl-table">
@@ -102,6 +100,10 @@
         {% else %}
         <p class="jbl-message">No played games are stored yet.</p>
         {% endif %}
-    </section>
+    {% endcall %}
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('jbl.static', filename='jbl.js') }}"></script>
 {% endblock %}

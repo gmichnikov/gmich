@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "jbl/_section.html" import jbl_section %}
 
 {% block title %}{{ league }} · JBL{% endblock %}
 
@@ -14,12 +15,16 @@
         <p class="jbl-intro">Choose East or West.</p>
     </header>
 
-    <section class="jbl-card">
+    {% call jbl_section("divisions", "Divisions") %}
         <ul class="jbl-league-list">
             {% for division in divisions %}
             <li class="jbl-league-item"><a href="{{ url_for('jbl.league', slug=division|jbl_division_slug) }}">{{ division }}</a></li>
             {% endfor %}
         </ul>
-    </section>
+    {% endcall %}
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('jbl.static', filename='jbl.js') }}"></script>
 {% endblock %}

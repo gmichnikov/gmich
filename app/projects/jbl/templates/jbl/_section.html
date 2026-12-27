@@ -1,0 +1,25 @@
+{% macro jbl_section(section_id, title, open=True) %}
+<details class="jbl-card jbl-section" id="{{ section_id }}" {% if open %}open{% endif %}>
+    <summary class="jbl-heading">{{ title }}</summary>
+    <div class="jbl-section-body">
+        {{ caller() }}
+    </div>
+</details>
+{% endmacro %}
+
+{% macro jbl_star(kind, fav_id, name, href) %}
+<button
+    type="button"
+    class="jbl-star"
+    data-jbl-fav-type="{{ kind }}"
+    data-jbl-fav-id="{{ fav_id }}"
+    data-jbl-fav-name="{{ name }}"
+    data-jbl-fav-href="{{ href }}"
+    aria-pressed="false"
+    aria-label="Favorite {{ name }}"
+>☆</button>
+{% endmacro %}
+
+{% macro jbl_scripts() %}
+<script src="{{ url_for('jbl.static', filename='jbl.js') }}"></script>
+{% endmacro %}
