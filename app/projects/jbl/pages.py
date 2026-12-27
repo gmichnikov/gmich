@@ -40,6 +40,68 @@ def standing_for_team(team):
     return JblStanding.query.filter_by(team=team).first()
 
 
+def format_record(wins, losses, ties=0):
+    if ties:
+        return f"{wins}-{losses}-{ties}"
+    return f"{wins}-{losses}"
+
+
+def current_record_map():
+    return {
+        row.team: format_record(row.wins, row.losses, row.ties)
+        for row in JblStanding.query.all()
+    }
+
+
+def attach_current_records(games, records=None):
+    records = current_record_map() if records is None else records
+    for game in games:
+        game.away_record = records.get(game.away_team)
+        game.home_record = records.get(game.home_team)
+    return games
+
+
+def records_after_played_games(games):
+    tallies = {}
+    snapshots = {}
+    played = [game for game in games if game.is_played]
+    played.sort(key=lambda game: (game.starts_at, game.id or 0))
+    for game in played:
+        for team in (game.home_team, game.away_team):
+            tallies.setdefault(team, [0, 0, 0])
+        if game.home_score > game.away_score:
+            tallies[game.home_team][0] += 1
+            tallies[game.away_team][1] += 1
+        elif game.away_score > game.home_score:
+            tallies[game.away_team][0] += 1
+            tallies[game.home_team][1] += 1
+        else:
+            tallies[game.home_team][2] += 1
+            tallies[game.away_team][2] += 1
+        snapshots[game.id] = {
+            game.away_team: format_record(*tallies[game.away_team]),
+            game.home_team: format_record(*tallies[game.home_team]),
+        }
+    return snapshots
+
+
+def attach_records_after_games(result_games, history_games):
+    snapshots = records_after_played_games(history_games)
+    for game in result_games:
+        snapshot = snapshots.get(game.id, {})
+        game.away_record = snapshot.get(game.away_team)
+        game.home_record = snapshot.get(game.home_team)
+    return result_games
+
+
+def attach_split_records(split, history_games):
+    records = current_record_map()
+    attach_current_records(split["upcoming"], records)
+    attach_current_records(split["unscored"], records)
+    attach_records_after_games(split["results"], history_games)
+    return split
+
+
 def games_for_league(league):
     return (
         _real_games()
@@ -250,6 +312,8 @@ def favorite_game_index(now=None):
     last_by_team = {}
     next_by_team = {}
     games = _real_games().order_by(JblGame.starts_at.asc()).all()
+    records = current_record_map()
+    snapshots = records_after_played_games(games)
     for game in games:
         for team in (game.home_team, game.away_team):
             if game.is_played:
@@ -260,6 +324,13 @@ def favorite_game_index(now=None):
     for row in JblStanding.query.all():
         last_game = last_by_team.get(row.team)
         next_game = next_by_team.get(row.team)
+        if last_game:
+            snapshot = snapshots.get(last_game.id, {})
+            last_game.away_record = snapshot.get(last_game.away_team)
+            last_game.home_record = snapshot.get(last_game.home_team)
+        if next_game:
+            next_game.away_record = records.get(next_game.away_team)
+            next_game.home_record = records.get(next_game.home_team)
         index[team_slug(row.team)] = {
             "name": row.team,
             "last": _game_payload(last_game) if last_game else None,
@@ -280,6 +351,8 @@ def _game_payload(game):
         "away_slug": team_slug(game.away_team),
         "home_score": game.home_score,
         "away_score": game.away_score,
+        "home_record": getattr(game, "home_record", None),
+        "away_record": getattr(game, "away_record", None),
         "played": bool(game.is_played),
         "gym": gym_label(game),
         "starts_at": game.starts_at.isoformat(),

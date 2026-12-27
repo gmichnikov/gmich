@@ -9,7 +9,7 @@
 {% endblock %}
 
 {% block content %}
-<div class="jbl-page">
+<div class="jbl-page" data-jbl-page="team">
     <header class="jbl-header">
         <p class="jbl-crumb">
             <a href="{{ url_for('jbl.index') }}">JBL</a>
@@ -54,7 +54,7 @@
         {% for section in result_days %}
         <div class="jbl-day">
             <h3 class="jbl-day-title">{{ section.day.strftime('%A, %B %-d') }}</h3>
-            {{ game_slots(section.slots, True) }}
+            {{ game_slots(section.slots, True, team) }}
         </div>
         {% endfor %}
         {% else %}

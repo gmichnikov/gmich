@@ -15,6 +15,8 @@ from app.projects.jbl.home import (
 from app.projects.jbl.models import JblFetchRun, JblGame, JblLeagueState, JblStanding
 from app.projects.jbl.pages import (
     all_towns,
+    attach_current_records,
+    attach_split_records,
     favorite_game_index,
     games_for_division,
     games_for_team,
@@ -94,7 +96,8 @@ def league(slug):
     division = division_from_slug(slug)
     if division is not None:
         log_project_visit("jbl", f"JBL {division}")
-        games = split_games(games_for_division(division))
+        division_games = games_for_division(division)
+        games = attach_split_records(split_games(division_games), division_games)
         parent_league = league_for_division(division)
         sibling_divisions = divisions_for_league(parent_league)
         return render_template(
@@ -128,8 +131,9 @@ def team(slug):
     if name is None:
         abort(404)
     log_project_visit("jbl", f"JBL {name}")
-    games = split_games(games_for_team(name))
     _base, division = strip_division(name)
+    history = games_for_division(division) if division else games_for_team(name)
+    games = attach_split_records(split_games(games_for_team(name)), history)
     return render_template(
         "jbl/team.html",
         team=name,
@@ -154,11 +158,13 @@ def town(slug):
     if name is None:
         abort(404)
     log_project_visit("jbl", f"JBL {name}")
+    upcoming_games = upcoming_games_for_town(name)
+    attach_current_records([item["game"] for item in upcoming_games])
     return render_template(
         "jbl/town.html",
         town=name,
         cards=town_cards(name),
-        upcoming_games=upcoming_games_for_town(name),
+        upcoming_games=upcoming_games,
     )
 
 

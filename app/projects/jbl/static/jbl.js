@@ -102,17 +102,17 @@
         li.appendChild(meta);
 
         if (showScore && game.played) {
-            li.appendChild(scoreLine(game.away_team, game.away_slug, game.away_score, game.away_score > game.home_score));
-            li.appendChild(scoreLine(game.home_team, game.home_slug, game.home_score, game.home_score > game.away_score));
+            li.appendChild(scoreLine(game.away_team, game.away_slug, game.away_score, game.away_score > game.home_score, game.away_record));
+            li.appendChild(scoreLine(game.home_team, game.home_slug, game.home_score, game.home_score > game.away_score, game.home_record));
         } else {
             var teams = document.createElement("div");
             teams.className = "jbl-game-teams";
-            teams.appendChild(teamLink(game.away_team, game.away_slug));
+            teams.appendChild(teamLink(game.away_team, game.away_slug, game.away_record));
             var at = document.createElement("span");
             at.className = "jbl-at";
             at.textContent = "at";
             teams.appendChild(at);
-            teams.appendChild(teamLink(game.home_team, game.home_slug));
+            teams.appendChild(teamLink(game.home_team, game.home_slug, game.home_record));
             li.appendChild(teams);
         }
 
@@ -125,19 +125,25 @@
         return li;
     }
 
-    function teamLink(name, slug) {
+    function teamLink(name, slug, record) {
         var link = document.createElement("a");
         link.className = "jbl-team";
         link.href = "/jbl/teams/" + slug;
         link.setAttribute("data-jbl-team", slug);
         link.textContent = name;
+        if (record) {
+            var recordNode = document.createElement("span");
+            recordNode.className = "jbl-record";
+            recordNode.textContent = " (" + record + ")";
+            link.appendChild(recordNode);
+        }
         return link;
     }
 
-    function scoreLine(name, slug, score, winner) {
+    function scoreLine(name, slug, score, winner, record) {
         var row = document.createElement("div");
         row.className = "jbl-scoreline";
-        var link = teamLink(name, slug);
+        var link = teamLink(name, slug, record);
         if (winner) {
             link.classList.add("jbl-winner");
         }
@@ -215,6 +221,9 @@
 
     function highlightFavoriteTeams() {
         if (document.getElementById("jbl-favorite-games")) {
+            return;
+        }
+        if (document.querySelector("[data-jbl-page='team']")) {
             return;
         }
         var teamIds = favoriteTeamIds(loadFavorites());

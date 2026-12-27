@@ -213,6 +213,57 @@ tr.jbl-fav-team td {
     border-color: #e2c56a;
 }
 
+.jbl-game-win {
+    background: #e7f6ec;
+    border-color: #8dcaa3;
+    border-left: 4px solid #2f9e5b;
+}
+
+.jbl-game-loss {
+    background: #fdeeee;
+    border-color: #e3a8a8;
+    border-left: 4px solid #c24141;
+}
+
+.jbl-game-tie {
+    background: #fff8e8;
+    border-color: #e2c56a;
+    border-left: 4px solid #c58b12;
+}
+
+.jbl-result {
+    display: inline-block;
+    min-width: 1.15rem;
+    margin-right: 0.3rem;
+    padding: 0.02rem 0.32rem;
+    border-radius: 4px;
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 800;
+    line-height: 1.35;
+    text-align: center;
+}
+
+.jbl-result-win {
+    background: #2f9e5b;
+}
+
+.jbl-result-loss {
+    background: #c24141;
+}
+
+.jbl-result-tie {
+    background: #c58b12;
+}
+
+.jbl-game a.jbl-team-self {
+    color: #1f2933;
+}
+
+.jbl-score-self {
+    font-size: 1.05rem;
+}
+
 tr.jbl-current-team td {
     background: #eef2ff;
     font-weight: 700;
@@ -282,6 +333,12 @@ tr.jbl-current-team td {
     min-width: 0;
     font-weight: 600;
     overflow-wrap: anywhere;
+}
+
+.jbl-record {
+    color: #7b8794;
+    font-size: 0.82rem;
+    font-weight: 500;
 }
 
 .jbl-at {
