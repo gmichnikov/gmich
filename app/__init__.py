@@ -144,6 +144,7 @@ def create_app():
     from app.projects.basketball_minutes.routes import basketball_minutes_bp
     from app.projects.election2026.routes import election2026_bp
     from app.projects.njt.routes import njt_bp
+    from app.projects.jbl.routes import jbl_bp
 
     app.register_blueprint(main_bp)
     app.register_blueprint(agent_api_bp)
@@ -224,6 +225,7 @@ def create_app():
     app.register_blueprint(basketball_minutes_bp)
     app.register_blueprint(election2026_bp)
     app.register_blueprint(njt_bp)
+    app.register_blueprint(jbl_bp)
 
     # Import models to ensure they're known to Flask-SQLAlchemy
     from app.models import User, LogEntry
@@ -356,6 +358,12 @@ def create_app():
         Election2026Market,
         Election2026Price,
     )
+    from app.projects.jbl.models import (
+        JblFetchRun,
+        JblGame,
+        JblLeagueState,
+        JblStanding,
+    )
     from app.projects.kids_ai.models import (
         KidsAiParent,
         KidsAiChild,
@@ -427,6 +435,7 @@ def create_app():
     from app.projects.nfl_survivor.commands import init_app as init_nfl_survivor_commands
     from app.projects.kids_ai.commands import init_app as init_kids_ai_commands
     from app.projects.election2026.commands import init_app as init_election2026_commands
+    from app.projects.jbl.commands import init_app as init_jbl_commands
     from app.core.commands import init_app as init_credit_commands
 
     init_credit_commands(app)
@@ -440,6 +449,7 @@ def create_app():
     init_nfl_survivor_commands(app)
     init_kids_ai_commands(app)
     init_election2026_commands(app)
+    init_jbl_commands(app)
 
     # App-level 404 handler — catches 404s from any blueprint (travel_log, notes, etc.)
     @app.errorhandler(404)

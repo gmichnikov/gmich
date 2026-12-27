@@ -707,6 +707,17 @@ PROJECTS = [
         "order": 37,
     },
     {
+        "id": "jbl",
+        "name": "JBL",
+        "description": "Youth basketball scores, schedules, and standings",
+        "url": "/jbl",
+        "auth_required": False,
+        "status": "active",
+        "type": "project",
+        "icon": "🏀",
+        "order": 38,
+    },
+    {
         "id": "recipes",
         "name": "Recipes",
         "description": "Kitchen ingredient sheets — public, no login",

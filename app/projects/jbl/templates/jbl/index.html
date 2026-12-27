@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}JBL{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('jbl.static', filename='jbl.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="jbl-page">
+    <header class="jbl-header">
+        <h1 class="jbl-title">JBL</h1>
+        <p class="jbl-intro">Stored scores, schedules, and standings from the public JBL site. This page reads the local copy. It does not fetch JBL on each visit.</p>
+        {% if fetch_open %}
+        <p class="jbl-note">Nightly fetches run through {{ fetch_last_day.strftime('%B %-d, %Y') }}.</p>
+        {% else %}
+        <p class="jbl-note">Nightly fetches stopped after March 31, 2027. This page still shows the last saved season data.</p>
+        {% endif %}
+    </header>
+
+    <section class="jbl-card">
+        <h2 class="jbl-heading">Fetch status</h2>
+        {% if last_run %}
+        <dl class="jbl-stats">
+            <div><dt>Last run</dt><dd>{{ last_run.started_at.strftime('%b %-d, %Y %-I:%M %p UTC') }} · {{ last_run.status }}</dd></div>
+            <div><dt>Last good save</dt><dd>{% if last_success %}{{ last_success.started_at.strftime('%b %-d, %Y %-I:%M %p UTC') }} · {{ last_success.status }}{% else %}None yet{% endif %}</dd></div>
+            <div><dt>Games stored</dt><dd>{{ game_count }} ({{ played_count }} played)</dd></div>
+            <div><dt>Standings rows</dt><dd>{{ standing_count }}</dd></div>
+            <div><dt>Placeholder schedule rows</dt><dd>{{ placeholder_count }} stored, hidden below</dd></div>
+        </dl>
+        {% if last_run.message %}
+        <p class="jbl-message">{{ last_run.message }}</p>
+        {% endif %}
+        {% else %}
+        <p class="jbl-message">No fetch has been saved yet. After the database is migrated, run <code>flask jbl pull</code>.</p>
+        {% endif %}
+    </section>
+
+    <section class="jbl-card">
+        <h2 class="jbl-heading">Leagues</h2>
+        <div class="jbl-table-wrap">
+            <table class="jbl-table">
+                <thead>
+                    <tr>
+                        <th>League</th>
+                        <th>Status</th>
+                        <th>Games</th>
+                        <th>Played</th>
+                        <th>Teams</th>
+                        <th>Last good save</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for league in leagues %}
+                    <tr class="{% if league.stale %}jbl-row-stale{% endif %}">
+                        <td>{{ league.name }}</td>
+                        <td>{{ league.status }}{% if league.stale %} · stale{% endif %}</td>
+                        <td>{{ league.game_count }}</td>
+                        <td>{{ league.played_count }}</td>
+                        <td>{{ league.team_count }}</td>
+                        <td>{% if league.last_success_at %}{{ league.last_success_at.strftime('%b %-d %-I:%M %p') }}{% else %}—{% endif %}</td>
+                    </tr>
+                    {% if league.last_error %}
+                    <tr class="jbl-row-error">
+                        <td colspan="6">{{ league.last_error }}</td>
+                    </tr>
+                    {% endif %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="jbl-card">
+        <h2 class="jbl-heading">Recent played games</h2>
+        {% if recent_games %}
+        <div class="jbl-table-wrap">
+            <table class="jbl-table">
+                <thead>
+                    <tr>
+                        <th>When</th>
+                        <th>League</th>
+                        <th>Home</th>
+                        <th>Away</th>
+                        <th>Gym</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for game in recent_games %}
+                    <tr>
+                        <td>{{ game.starts_at.strftime('%b %-d %-I:%M %p') }}</td>
+                        <td>{{ game.division }}</td>
+                        <td>{{ game.home_team }} {{ game.home_score }}</td>
+                        <td>{{ game.away_team }} {{ game.away_score }}</td>
+                        <td>{{ game.location or '—' }}{% if game.sub_site %} · {{ game.sub_site }}{% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="jbl-message">No played games are stored yet.</p>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

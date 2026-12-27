@@ -1,0 +1,118 @@
+/* JBL. Class names are prefixed so they do not collide with other projects. */
+
+.jbl-page {
+    max-width: 1080px;
+    margin: 0 auto;
+    color: #1f2933;
+}
+
+.jbl-header,
+.jbl-card {
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+}
+
+.jbl-header {
+    padding: 1rem 1rem 0.9rem;
+    margin-bottom: 0.75rem;
+}
+
+.jbl-title {
+    margin: 0 0 0.35rem;
+    font-size: 1.6rem;
+    line-height: 1.2;
+}
+
+.jbl-intro,
+.jbl-note,
+.jbl-message {
+    margin: 0;
+    line-height: 1.45;
+}
+
+.jbl-intro,
+.jbl-note {
+    color: #3e4c59;
+    font-size: 0.95rem;
+}
+
+.jbl-note {
+    margin-top: 0.45rem;
+}
+
+.jbl-card {
+    padding: 1rem;
+    margin-bottom: 0.75rem;
+}
+
+.jbl-heading {
+    margin: 0 0 0.75rem;
+    font-size: 1.15rem;
+}
+
+.jbl-stats {
+    display: grid;
+    gap: 0.55rem;
+    margin: 0;
+}
+
+.jbl-stats div {
+    display: grid;
+    grid-template-columns: 11rem 1fr;
+    gap: 0.5rem;
+}
+
+.jbl-stats dt {
+    margin: 0;
+    color: #52606d;
+    font-weight: 600;
+}
+
+.jbl-stats dd {
+    margin: 0;
+}
+
+.jbl-message {
+    margin-top: 0.75rem;
+}
+
+.jbl-table-wrap {
+    overflow-x: auto;
+}
+
+.jbl-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.92rem;
+}
+
+.jbl-table th,
+.jbl-table td {
+    padding: 0.45rem 0.5rem;
+    border-bottom: 1px solid #e4e7eb;
+    text-align: left;
+    vertical-align: top;
+}
+
+.jbl-table th {
+    color: #52606d;
+    font-weight: 600;
+}
+
+.jbl-row-stale td {
+    background: #fff8e8;
+}
+
+.jbl-row-error td {
+    color: #9b1c1c;
+    background: #fff5f5;
+    font-size: 0.85rem;
+}
+
+@media (max-width: 700px) {
+    .jbl-stats div {
+        grid-template-columns: 1fr;
+        gap: 0.15rem;
+    }
+}
