@@ -27,8 +27,8 @@
         <p class="jbl-intro">{{ standing.wins }}-{{ standing.losses }}{% if standing.ties %}-{{ standing.ties }}{% endif %} · {{ standing.points }} pts · PF {{ standing.points_for }} · PA {{ standing.points_against }} · Diff {% if diff > 0 %}+{% endif %}{{ diff }}</p>
         {% endif %}
         <nav class="jbl-jump" aria-label="On this page">
-            <a href="#upcoming">Upcoming</a>
             <a href="#results">Results</a>
+            <a href="#upcoming">Upcoming</a>
             {% if unscored %}
             <a href="#unscored">No score yet</a>
             {% endif %}
@@ -36,19 +36,19 @@
         </nav>
     </header>
 
-    {% call jbl_section("upcoming", "Upcoming games") %}
-        {% if upcoming_days %}
-        {{ compact_game_days(upcoming_days) }}
-        {% else %}
-        <p class="jbl-message">No upcoming games are stored.</p>
-        {% endif %}
-    {% endcall %}
-
     {% call jbl_section("results", "Results") %}
         {% if result_days %}
         {{ compact_game_days(result_days, True, team) }}
         {% else %}
         <p class="jbl-message">No results are stored yet.</p>
+        {% endif %}
+    {% endcall %}
+
+    {% call jbl_section("upcoming", "Upcoming games") %}
+        {% if upcoming_days %}
+        {{ compact_game_days(upcoming_days) }}
+        {% else %}
+        <p class="jbl-message">No upcoming games are stored.</p>
         {% endif %}
     {% endcall %}
 
