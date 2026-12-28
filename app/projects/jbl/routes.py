@@ -19,10 +19,14 @@ from app.projects.jbl.pages import (
     attach_split_records,
     favorite_game_index,
     games_for_division,
+    games_for_gym,
     games_for_team,
+    gym_slug_map,
     split_games,
     standings_for_division,
     standing_for_team,
+    gyms_for_town,
+    towns_for_gym,
     town_cards,
     town_slug_map,
     upcoming_games_for_town,
@@ -39,6 +43,7 @@ from app.projects.jbl.places import (
     team_slug,
     town_for_team,
     town_slug,
+    gym_slug,
 )
 from app.utils.logging import log_project_visit
 
@@ -58,6 +63,7 @@ jbl_bp.add_app_template_filter(team_slug, "jbl_team_slug")
 jbl_bp.add_app_template_filter(town_for_team, "jbl_town")
 jbl_bp.add_app_template_filter(lambda team: town_slug(town_for_team(team)), "jbl_town_slug")
 jbl_bp.add_app_template_filter(town_slug, "jbl_town_slug_name")
+jbl_bp.add_app_template_filter(gym_slug, "jbl_gym_slug")
 
 
 def _latest_finished_run():
@@ -164,7 +170,26 @@ def town(slug):
         "jbl/town.html",
         town=name,
         cards=town_cards(name),
+        gyms=gyms_for_town(name),
         upcoming_games=upcoming_games,
+    )
+
+
+@jbl_bp.route("/gyms/<slug>")
+def gym(slug):
+    name = gym_slug_map().get(slug)
+    if name is None:
+        abort(404)
+    log_project_visit("jbl", f"JBL {name}")
+    gym_games = games_for_gym(name)
+    games = attach_split_records(split_games(gym_games), gym_games)
+    return render_template(
+        "jbl/gym.html",
+        gym=name,
+        towns=towns_for_gym(name),
+        upcoming_days=games["upcoming_days"],
+        result_days=games["result_days"],
+        unscored=games["unscored"],
     )
 
 

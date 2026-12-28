@@ -1,3 +1,13 @@
+{% macro jbl_gym_line(game) %}
+{% if game.location %}
+<div class="jbl-game-gym">
+    <a class="jbl-gym" href="{{ url_for('jbl.gym', slug=game.location|jbl_gym_slug) }}">{{ game.location }}</a>{% if game.sub_site %} · {{ game.sub_site }}{% endif %}
+</div>
+{% elif game.sub_site %}
+<div class="jbl-game-gym">{{ game.sub_site }}</div>
+{% endif %}
+{% endmacro %}
+
 {% macro game_card(game, show_score=False, in_town=None, for_team=None) %}
 {% set ns = namespace(result=None) %}
 {% if for_team and show_score and game.is_played %}
@@ -43,9 +53,7 @@
         <a class="jbl-team" href="{{ url_for('jbl.team', slug=game.home_team|jbl_team_slug) }}" data-jbl-team="{{ game.home_team|jbl_team_slug }}">{{ game.home_team }}{% if game.home_record %} <span class="jbl-record">({{ game.home_record }})</span>{% endif %}</a>
     </div>
     {% endif %}
-    {% if game|jbl_gym %}
-    <div class="jbl-game-gym">{{ game|jbl_gym }}</div>
-    {% endif %}
+    {{ jbl_gym_line(game) }}
 </li>
 {% endmacro %}
 
@@ -103,9 +111,7 @@
         <a class="jbl-team" href="{{ url_for('jbl.team', slug=game.home_team|jbl_team_slug) }}" data-jbl-team="{{ game.home_team|jbl_team_slug }}">{{ game.home_team }}{% if game.home_record %} <span class="jbl-record">({{ game.home_record }})</span>{% endif %}</a>
     </div>
     {% endif %}
-    {% if game|jbl_gym %}
-    <div class="jbl-game-gym">{{ game|jbl_gym }}</div>
-    {% endif %}
+    {{ jbl_gym_line(game) }}
 </li>
 {% endmacro %}
 

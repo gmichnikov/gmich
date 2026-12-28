@@ -96,7 +96,13 @@
                         <td>{{ game.division }}</td>
                         <td>{{ game.home_team }} {{ game.home_score }}</td>
                         <td>{{ game.away_team }} {{ game.away_score }}</td>
-                        <td>{{ game.location or '—' }}{% if game.sub_site %} · {{ game.sub_site }}{% endif %}</td>
+                        <td>
+                            {% if game.location %}
+                            <a class="jbl-gym" href="{{ url_for('jbl.gym', slug=game.location|jbl_gym_slug) }}">{{ game.location }}</a>{% if game.sub_site %} · {{ game.sub_site }}{% endif %}
+                            {% else %}
+                            {{ game.sub_site or '—' }}
+                            {% endif %}
+                        </td>
                     </tr>
                     {% endfor %}
                 </tbody>

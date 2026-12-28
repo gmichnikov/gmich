@@ -7,6 +7,7 @@ from app.projects.jbl.places import (
     grouped_divisions,
     league_from_slug,
     league_slug,
+    gym_slug,
     team_slug,
     town_for_team,
     town_slug,
@@ -43,3 +44,11 @@ class PlacesTest(unittest.TestCase):
         self.assertEqual(town_for_team("Newark - N Star Academy B4-Gold"), "Newark")
         self.assertEqual(town_slug("West Orange"), "west-orange")
         self.assertEqual(town_slug("Chester/Mendham"), "chester-mendham")
+        self.assertEqual(
+            gym_slug("Bridgewater-Raritan High School"),
+            "bridgewater-raritan-high-school",
+        )
+        self.assertEqual(
+            gym_slug("Berkeley Heights - Columbia MS / Blue Gym"),
+            "berkeley-heights-columbia-ms-blue-gym",
+        )

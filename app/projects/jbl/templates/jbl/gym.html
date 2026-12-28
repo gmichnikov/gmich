@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% from "jbl/_game.html" import compact_game_days, compact_game_row %}
+{% from "jbl/_section.html" import jbl_section %}
+
+{% block title %}{{ gym }} · JBL{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('jbl.static', filename='jbl.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="jbl-page">
+    <header class="jbl-header">
+        <p class="jbl-crumb">
+            <a href="{{ url_for('jbl.index') }}">JBL</a>
+            {% for town in towns %}
+            · <a href="{{ url_for('jbl.town', slug=town|jbl_town_slug_name) }}">{{ town }}</a>
+            {% endfor %}
+        </p>
+        <h1 class="jbl-title">{{ gym }}</h1>
+        <p class="jbl-intro">Results and upcoming games at this gym.</p>
+        <nav class="jbl-jump" aria-label="On this page">
+            <a href="#results">Results</a>
+            <a href="#upcoming">Upcoming</a>
+            {% if unscored %}
+            <a href="#unscored">No score yet</a>
+            {% endif %}
+        </nav>
+    </header>
+
+    {% call jbl_section("results", "Results") %}
+        {% if result_days %}
+        {{ compact_game_days(result_days, True) }}
+        {% else %}
+        <p class="jbl-message">No results are stored yet.</p>
+        {% endif %}
+    {% endcall %}
+
+    {% call jbl_section("upcoming", "Upcoming games", False) %}
+        {% if upcoming_days %}
+        {{ compact_game_days(upcoming_days) }}
+        {% else %}
+        <p class="jbl-message">No upcoming games are stored.</p>
+        {% endif %}
+    {% endcall %}
+
+    {% if unscored %}
+    {% call jbl_section("unscored", "No score yet") %}
+        <ul class="jbl-games jbl-compact-games">
+            {% for game in unscored %}
+            {{ compact_game_row(game, show_date=True) }}
+            {% endfor %}
+        </ul>
+    {% endcall %}
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('jbl.static', filename='jbl.js') }}"></script>
+{% endblock %}

@@ -116,10 +116,21 @@
             li.appendChild(teams);
         }
 
-        if (game.gym) {
+        if (game.location || game.sub_site) {
             var gym = document.createElement("div");
             gym.className = "jbl-game-gym";
-            gym.textContent = game.gym;
+            if (game.location && game.gym_slug) {
+                var gymLink = document.createElement("a");
+                gymLink.className = "jbl-gym";
+                gymLink.href = "/jbl/gyms/" + game.gym_slug;
+                gymLink.textContent = game.location;
+                gym.appendChild(gymLink);
+                if (game.sub_site) {
+                    gym.appendChild(document.createTextNode(" · " + game.sub_site));
+                }
+            } else {
+                gym.textContent = game.gym || game.sub_site || "";
+            }
             li.appendChild(gym);
         }
         return li;

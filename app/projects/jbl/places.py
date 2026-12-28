@@ -163,6 +163,10 @@ def town_slug(town):
     return slugify(town)
 
 
+def gym_slug(location):
+    return slugify(location)
+
+
 def strip_division(team):
     for division in DIVISIONS_BY_LENGTH:
         suffix = f" {division}"

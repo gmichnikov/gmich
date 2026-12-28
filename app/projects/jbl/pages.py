@@ -8,6 +8,7 @@ from app.projects.jbl.models import JblGame, JblStanding
 from app.projects.jbl.places import (
     division_slug,
     division_sort_key,
+    gym_slug,
     strip_division,
     team_slug,
     town_for_team,
@@ -137,6 +138,24 @@ def games_for_team(team):
         .order_by(JblGame.starts_at.asc())
         .all()
     )
+
+
+def games_for_gym(location):
+    return (
+        _real_games()
+        .filter_by(location=location)
+        .order_by(JblGame.starts_at.asc(), JblGame.division.asc(), JblGame.home_team.asc())
+        .all()
+    )
+
+
+def gym_slug_map():
+    locations = {
+        row[0]
+        for row in _real_games().with_entities(JblGame.location).distinct()
+        if row[0]
+    }
+    return {gym_slug(location): location for location in locations}
 
 
 def group_games_by_day(games, newest_first=False):
@@ -285,6 +304,28 @@ def town_slug_map():
     return {town_slug(town): town for town in all_towns()}
 
 
+def gyms_for_town(town):
+    teams = {row.team for row in teams_for_town(town)}
+    if not teams:
+        return []
+    locations = {
+        game.location
+        for game in _real_games().filter(JblGame.home_team.in_(teams))
+        if game.location
+    }
+    return sorted(locations)
+
+
+def towns_for_gym(location):
+    known = set(all_towns())
+    towns = {
+        town_for_team(game.home_team)
+        for game in games_for_gym(location)
+        if town_for_team(game.home_team) in known
+    }
+    return sorted(towns)
+
+
 def upcoming_games_for_town(town, now=None, days=14):
     current = eastern_now_naive(now)
     teams = {row.team for row in teams_for_town(town)}
@@ -365,5 +406,8 @@ def _game_payload(game):
         "away_record": getattr(game, "away_record", None),
         "played": bool(game.is_played),
         "gym": gym_label(game),
+        "location": game.location,
+        "sub_site": game.sub_site,
+        "gym_slug": gym_slug(game.location) if game.location else None,
         "starts_at": game.starts_at.isoformat(),
     }

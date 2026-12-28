@@ -48,6 +48,7 @@ def _add_game(**kwargs):
         "home_score": 0,
         "away_score": 0,
         "location": "Denville - Valleyview Middle School",
+        "sub_site": "Gym",
         "is_played": False,
         "is_placeholder": False,
     }
@@ -187,18 +188,24 @@ class JblPageTest(unittest.TestCase):
                 away_score=28,
                 is_played=True,
                 division="B6S-E",
+                location="West Orange - Pleasantdale Elementary School",
+                sub_site="Gym",
             )
             _add_game(
                 starts_at=datetime(2027, 1, 3, 11, 0),
                 home_team="West Orange B6S-E",
                 away_team="Summit B6S-E",
                 division="B6S-E",
+                location="West Orange - Pleasantdale Elementary School",
+                sub_site="Gym",
             )
             _add_game(
                 starts_at=datetime(2027, 1, 4, 12, 0),
                 home_team="Madison B6S-E",
                 away_team="West Orange B6S-E",
                 division="B6S-E",
+                location="Madison - Central Avenue School",
+                sub_site="Gym",
             )
             db.session.commit()
 
@@ -296,8 +303,12 @@ class JblPageTest(unittest.TestCase):
         self.assertIn(b"30-28", town.data)
         self.assertIn(b'data-jbl-fav-type="town"', town.data)
         self.assertIn(b'href="#teams"', town.data)
+        self.assertIn(b'href="#gyms"', town.data)
         self.assertIn(b'href="#upcoming"', town.data)
         self.assertIn(b"Upcoming games", town.data)
+        self.assertIn(b'href="/jbl/gyms/west-orange-pleasantdale-elementary-school"', town.data)
+        self.assertIn(b"West Orange - Pleasantdale Elementary School", town.data)
+        self.assertNotIn(b'href="/jbl/gyms/denville-valleyview-middle-school"', town.data)
         self.assertIn(b'data-jbl-town-filter="all"', town.data)
         self.assertIn(b'data-jbl-town-filter="home"', town.data)
         self.assertIn(b"Summit B6S-E", town.data)
@@ -307,6 +318,28 @@ class JblPageTest(unittest.TestCase):
         self.assertNotIn(b'class="jbl-town-game"', town.data)
         self.assertIn(b'class="jbl-game"', town.data)
         self.assertNotIn(b"Denville B6S-W", town.data)
+
+        gym = self.client.get("/jbl/gyms/denville-valleyview-middle-school")
+        self.assertEqual(gym.status_code, 200)
+        self.assertIn(b"Denville - Valleyview Middle School", gym.data)
+        self.assertIn(b"Denville B6S-W", gym.data)
+        self.assertIn(b"Chester B6S-W", gym.data)
+        self.assertIn(b"Upcoming games", gym.data)
+        self.assertIn(b"Results", gym.data)
+        self.assertIn(b'href="/jbl/towns/denville"', gym.data)
+        self.assertNotIn(b'href="/jbl/towns/chester"', gym.data)
+        self.assertIn(
+            b'href="/jbl/gyms/denville-valleyview-middle-school"',
+            league.data,
+        )
+        self.assertIn(
+            "Denville - Valleyview Middle School</a> · Gym".encode(),
+            league.data,
+        )
+        self.assertNotIn(b'href="/jbl/gyms/gym"', league.data)
+
+        missing_gym = self.client.get("/jbl/gyms/not-a-gym")
+        self.assertEqual(missing_gym.status_code, 404)
 
         missing = self.client.get("/jbl/leagues/not-a-league")
         self.assertEqual(missing.status_code, 404)

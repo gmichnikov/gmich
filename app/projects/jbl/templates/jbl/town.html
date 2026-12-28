@@ -19,6 +19,9 @@
         <p class="jbl-intro">{{ cards|length }} team{% if cards|length != 1 %}s{% endif %}</p>
         <nav class="jbl-jump" aria-label="On this page">
             <a href="#teams">Teams</a>
+            {% if gyms %}
+            <a href="#gyms">Gyms</a>
+            {% endif %}
             <a href="#upcoming">Upcoming</a>
         </nav>
     </header>
@@ -72,6 +75,16 @@
             {% endfor %}
         </ul>
     {% endcall %}
+
+    {% if gyms %}
+    {% call jbl_section("gyms", "Gyms") %}
+        <ul class="jbl-league-list">
+            {% for gym in gyms %}
+            <li class="jbl-league-item"><a href="{{ url_for('jbl.gym', slug=gym|jbl_gym_slug) }}">{{ gym }}</a></li>
+            {% endfor %}
+        </ul>
+    {% endcall %}
+    {% endif %}
 
     {% call jbl_section("upcoming", "Upcoming games") %}
         <div class="jbl-toggle" role="group" aria-label="Upcoming games filter">

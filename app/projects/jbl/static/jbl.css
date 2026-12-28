@@ -361,6 +361,10 @@ tr.jbl-current-team td {
     margin-top: 0.3rem;
 }
 
+.jbl-gym {
+    color: inherit;
+}
+
 .jbl-compact-games {
     grid-template-columns: repeat(auto-fit, minmax(24rem, 1fr));
     gap: 0.4rem 0.75rem;
