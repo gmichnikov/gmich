@@ -1,6 +1,6 @@
 import os
 import unittest
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
 
@@ -8,7 +8,7 @@ from flask import Flask
 
 from app import db
 from app.projects.jbl.ingest import run_pull
-from app.projects.jbl.models import JblGame, JblLeagueState, JblStanding
+from app.projects.jbl.models import JblFetchRun, JblGame, JblLeagueState, JblStanding
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -56,10 +56,13 @@ class FakeClient:
         self.result_calls = 0
         self.standings_calls = 0
         self.schedule_calls = 0
+        self.standings_leagues = []
+        self.result_leagues = []
 
     def fetch_standings(self, leagues):
         self.request_count += 1
         self.standings_calls += 1
+        self.standings_leagues.append(list(leagues))
         return _next_page(self.standings_pages, self.standings_html)
 
     def fetch_schedule(self):
@@ -70,6 +73,7 @@ class FakeClient:
     def fetch_results(self, league):
         self.request_count += 1
         self.result_calls += 1
+        self.result_leagues.append(league)
         return self.results_html
 
 
@@ -193,3 +197,129 @@ class IngestTest(unittest.TestCase):
         run = run_pull(client=client, notify=False, today=date(2026, 12, 26))
         self.assertEqual(run.status, "success")
         self.assertEqual(client.schedule_calls, 2)
+
+    @patch("app.projects.jbl.ingest.LEAGUE_NAMES", ["B6 - Silver", "B4 - Gold"])
+    def test_league_pull_updates_only_that_league(self):
+        client = self._client()
+        run = run_pull(
+            client=client,
+            notify=False,
+            today=date(2026, 12, 26),
+            league="b6 - silver",
+        )
+        self.assertEqual(run.status, "success")
+        self.assertEqual(run.trigger, "league")
+        self.assertEqual(run.message, "Saved B6 - Silver.")
+        self.assertEqual(client.standings_leagues, [["B6 - Silver"]])
+        self.assertEqual(client.result_leagues, ["B6 - Silver"])
+        self.assertEqual(client.schedule_calls, 0)
+        self.assertEqual(JblStanding.query.filter_by(league="B6 - Silver").count(), 28)
+        self.assertEqual(JblStanding.query.filter_by(league="B4 - Gold").count(), 0)
+        other = JblLeagueState.query.filter_by(league="B4 - Gold").one()
+        self.assertEqual(other.last_status, "never")
+
+    @patch("app.projects.jbl.ingest.LEAGUE_NAMES", ["B6 - Silver"])
+    def test_league_pull_is_allowed_within_six_hours_of_full_pull(self):
+        run_pull(client=self._client(), notify=False, today=date(2026, 12, 26))
+        client = self._client()
+        run = run_pull(
+            client=client,
+            notify=False,
+            today=date(2026, 12, 26),
+            league="B6 - Silver",
+        )
+        self.assertEqual(run.status, "success")
+        self.assertEqual(client.result_calls, 1)
+        self.assertEqual(client.schedule_calls, 0)
+
+    @patch("app.projects.jbl.ingest.LEAGUE_NAMES", ["B6 - Silver"])
+    def test_league_pull_keeps_stored_gyms_without_fetching_schedule(self):
+        run_pull(client=self._client(), notify=False, today=date(2026, 12, 26))
+        game = JblGame.query.filter_by(is_placeholder=False).first()
+        game.location = "Stored Gym"
+        game.sub_site = "Court 1"
+        game.game_number = 4242
+        db.session.commit()
+        starts_at = game.starts_at
+        home_team = game.home_team
+        away_team = game.away_team
+        db.session.expunge_all()
+
+        client = FakeClient(
+            self.results_html,
+            self.standings_html,
+            "<html>schedule should not be fetched</html>",
+        )
+        run = run_pull(
+            client=client,
+            notify=False,
+            today=date(2026, 12, 26),
+            league="B6 - Silver",
+        )
+        self.assertEqual(run.status, "success")
+        self.assertEqual(client.schedule_calls, 0)
+        refreshed = JblGame.query.filter_by(
+            starts_at=starts_at,
+            home_team=home_team,
+            away_team=away_team,
+        ).one()
+        self.assertEqual(refreshed.location, "Stored Gym")
+        self.assertEqual(refreshed.sub_site, "Court 1")
+        self.assertEqual(refreshed.game_number, 4242)
+
+    @patch("app.projects.jbl.ingest.LEAGUE_NAMES", ["B6 - Silver"])
+    def test_league_pull_does_not_block_later_full_pull(self):
+        run_pull(
+            client=self._client(),
+            notify=False,
+            today=date(2026, 12, 26),
+            league="B6 - Silver",
+        )
+        client = self._client()
+        run = run_pull(client=client, notify=False, today=date(2026, 12, 26))
+        self.assertEqual(run.status, "success")
+        self.assertEqual(client.result_calls, 1)
+
+    @patch("app.projects.jbl.ingest.LEAGUE_NAMES", ["B6 - Silver"])
+    def test_recent_league_pull_does_not_extend_full_pull_lock(self):
+        first = run_pull(client=self._client(), notify=False, today=date(2026, 12, 26))
+        first.started_at = datetime.now(timezone.utc) - timedelta(hours=7)
+        db.session.commit()
+        run_pull(
+            client=self._client(),
+            notify=False,
+            today=date(2026, 12, 26),
+            league="B6 - Silver",
+        )
+        client = self._client()
+        run = run_pull(client=client, notify=False, today=date(2026, 12, 26))
+        self.assertEqual(run.status, "success")
+        self.assertEqual(client.result_calls, 1)
+
+    def test_unknown_league_is_rejected(self):
+        client = self._client()
+        run = run_pull(
+            client=client,
+            notify=False,
+            today=date(2026, 12, 26),
+            league="B6 Silver",
+        )
+        self.assertEqual(run.status, "failed")
+        self.assertIn("Unknown league", run.message)
+        self.assertEqual(client.request_count, 0)
+
+    @patch("app.projects.jbl.ingest.LEAGUE_NAMES", ["B6 - Silver"])
+    def test_pull_skips_when_another_fetch_is_running(self):
+        db.session.add(
+            JblFetchRun(
+                started_at=datetime.now(timezone.utc),
+                status="running",
+                trigger="cli",
+            )
+        )
+        db.session.commit()
+        client = self._client()
+        run = run_pull(client=client, notify=False, today=date(2026, 12, 26), force=True)
+        self.assertEqual(run.status, "skipped")
+        self.assertIn("already running", run.message)
+        self.assertEqual(client.request_count, 0)

@@ -22,6 +22,8 @@ DEFAULT_REQUEST_DELAY_SECONDS = 75
 MIN_RERUN_HOURS = 6
 MAX_RESULTS_ATTEMPTS = 2
 MAX_PAGE_ATTEMPTS = 2
+STALE_RUNNING_HOURS = 2
+LEAGUE_TRIGGER = "league"
 RECENT_GAMES_LIMIT = 40
 
 # Dropdown values and the division codes that appear on results/schedule rows.

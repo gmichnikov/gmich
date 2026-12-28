@@ -7,9 +7,11 @@ from app import db
 from app.projects.jbl.client import JblClient
 from app.projects.jbl.constants import (
     LEAGUE_NAMES,
+    LEAGUE_TRIGGER,
     MAX_PAGE_ATTEMPTS,
     MAX_RESULTS_ATTEMPTS,
     MIN_RERUN_HOURS,
+    STALE_RUNNING_HOURS,
     fetch_season_open,
 )
 from app.projects.jbl.models import JblFetchRun, JblGame, JblLeagueState, JblStanding
@@ -46,17 +48,55 @@ def latest_run():
     )
 
 
+def latest_full_run():
+    return (
+        JblFetchRun.query.filter(
+            JblFetchRun.status.notin_(["skipped", "stopped"]),
+            JblFetchRun.trigger != LEAGUE_TRIGGER,
+        )
+        .order_by(JblFetchRun.started_at.desc())
+        .first()
+    )
+
+
 def has_saved_games():
     return db.session.query(JblGame.id).first() is not None
 
 
 def rerun_blocked(now=None):
-    run = latest_run()
+    run = latest_full_run()
     if run is None or not has_saved_games():
         return False
     current = _as_utc(now or _utcnow())
     started = _as_utc(run.started_at)
     return current - started < timedelta(hours=MIN_RERUN_HOURS)
+
+
+def resolve_league(name):
+    wanted = (name or "").strip().lower()
+    for league in LEAGUE_NAMES:
+        if league.lower() == wanted:
+            return league
+    return None
+
+
+def active_run(now=None):
+    run = (
+        JblFetchRun.query.filter_by(status="running")
+        .order_by(JblFetchRun.started_at.desc())
+        .first()
+    )
+    if run is None:
+        return None
+    current = _as_utc(now or _utcnow())
+    started = _as_utc(run.started_at)
+    if current - started >= timedelta(hours=STALE_RUNNING_HOURS):
+        run.status = "failed"
+        run.finished_at = current
+        run.message = "Fetch was marked failed after staying in progress too long."
+        db.session.commit()
+        return None
+    return run
 
 
 def _league_state(league):
@@ -79,6 +119,18 @@ def _schedule_lookup(schedule_rows):
         if row["is_placeholder"]:
             continue
         lookup[game_key(row["starts_at"], row["home_team"], row["away_team"])] = row
+    return lookup
+
+
+def _stored_game_lookup(league):
+    lookup = {}
+    games = JblGame.query.filter_by(league=league, is_placeholder=False).all()
+    for game in games:
+        lookup[game_key(game.starts_at, game.home_team, game.away_team)] = {
+            "game_number": game.game_number,
+            "location": game.location,
+            "sub_site": game.sub_site,
+        }
     return lookup
 
 
@@ -232,9 +284,22 @@ def _fetch_verified_league(client, league, league_standings):
     return None, last_error
 
 
-def run_pull(trigger="cli", force=False, client=None, today=None, notify=True):
+def run_pull(trigger="cli", force=False, client=None, today=None, notify=True, league=None):
     """Run one paced JBL ingest. Returns the finished JblFetchRun."""
     now = _utcnow()
+    target_league = None
+    if league:
+        target_league = resolve_league(league)
+        if target_league is None:
+            return JblFetchRun(
+                started_at=now,
+                finished_at=now,
+                status="failed",
+                trigger=LEAGUE_TRIGGER,
+                message=f"Unknown league: {league}",
+            )
+        trigger = LEAGUE_TRIGGER
+
     if not fetch_season_open(today):
         return JblFetchRun(
             started_at=now,
@@ -244,7 +309,16 @@ def run_pull(trigger="cli", force=False, client=None, today=None, notify=True):
             message="JBL fetches stopped after March 31, 2027.",
         )
 
-    if not force and rerun_blocked(now):
+    if active_run(now):
+        return JblFetchRun(
+            started_at=now,
+            finished_at=now,
+            status="skipped",
+            trigger=trigger,
+            message="Skipped. A JBL fetch is already running.",
+        )
+
+    if not target_league and not force and rerun_blocked(now):
         return JblFetchRun(
             started_at=now,
             finished_at=now,
@@ -253,6 +327,7 @@ def run_pull(trigger="cli", force=False, client=None, today=None, notify=True):
             message=f"Skipped. A fetch already ran in the last {MIN_RERUN_HOURS} hours.",
         )
 
+    leagues_to_pull = [target_league] if target_league else list(LEAGUE_NAMES)
     client = client or JblClient()
     run = JblFetchRun(started_at=now, status="running", trigger=trigger)
     db.session.add(run)
@@ -261,22 +336,27 @@ def run_pull(trigger="cli", force=False, client=None, today=None, notify=True):
     db.session.commit()
 
     failed = []
+    schedule_rows = None
     try:
         standings_rows = _fetch_parsed_page(
-            lambda: client.fetch_standings(LEAGUE_NAMES),
+            lambda: client.fetch_standings(leagues_to_pull),
             parse_standings,
             "Standings",
         )
-        schedule_rows = _fetch_parsed_page(
-            client.fetch_schedule,
-            parse_schedule,
-            "Schedule",
-        )
+        if not target_league:
+            schedule_rows = _fetch_parsed_page(
+                client.fetch_schedule,
+                parse_schedule,
+                "Schedule",
+            )
     except Exception as exc:
         run.finished_at = _utcnow()
         run.status = "failed"
         run.request_count = client.request_count
-        run.message = f"Standings or schedule fetch failed: {exc}"
+        if target_league:
+            run.message = f"Standings fetch failed: {exc}"
+        else:
+            run.message = f"Standings or schedule fetch failed: {exc}"
         db.session.commit()
         if notify:
             notify_admin_failure(run, [], updated_any_league=False)
@@ -285,31 +365,35 @@ def run_pull(trigger="cli", force=False, client=None, today=None, notify=True):
     standings_by_league = {}
     for row in standings_rows:
         standings_by_league.setdefault(row["league"], []).append(row)
-    lookup = _schedule_lookup(schedule_rows)
+    if target_league:
+        lookup = _stored_game_lookup(target_league)
+    else:
+        lookup = _schedule_lookup(schedule_rows)
 
     ok_count = 0
-    for league in LEAGUE_NAMES:
+    for current_league in leagues_to_pull:
         attempt_at = _utcnow()
-        league_standings = standings_by_league.get(league) or []
+        league_standings = standings_by_league.get(current_league) or []
         if not league_standings:
-            _mark_league_failed(league, "Official standings were missing", attempt_at)
-            failed.append(f"{league}: official standings were missing")
+            _mark_league_failed(current_league, "Official standings were missing", attempt_at)
+            failed.append(f"{current_league}: official standings were missing")
             db.session.commit()
             continue
-        results, error = _fetch_verified_league(client, league, league_standings)
+        results, error = _fetch_verified_league(client, current_league, league_standings)
         if results is None:
-            _mark_league_failed(league, error, attempt_at)
-            failed.append(f"{league}: {error}")
+            _mark_league_failed(current_league, error, attempt_at)
+            failed.append(f"{current_league}: {error}")
             db.session.commit()
             continue
         joined, missing = _join_results(results, lookup)
         if missing:
-            logger.info("%s games in %s had no schedule match", missing, league)
-        _replace_league(league, joined, league_standings, attempt_at)
+            logger.info("%s games in %s had no schedule match", missing, current_league)
+        _replace_league(current_league, joined, league_standings, attempt_at)
         ok_count += 1
         db.session.commit()
 
-    _save_placeholders(schedule_rows, _utcnow())
+    if schedule_rows is not None:
+        _save_placeholders(schedule_rows, _utcnow())
     run.finished_at = _utcnow()
     run.request_count = client.request_count
     run.leagues_ok = ok_count
@@ -322,7 +406,10 @@ def run_pull(trigger="cli", force=False, client=None, today=None, notify=True):
         run.message = "No league passed validation."
     else:
         run.status = "success"
-        run.message = f"Saved {ok_count} leagues."
+        if target_league:
+            run.message = f"Saved {target_league}."
+        else:
+            run.message = f"Saved {ok_count} leagues."
     db.session.commit()
 
     if failed and notify:
