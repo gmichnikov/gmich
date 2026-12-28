@@ -47,6 +47,21 @@
     color: #c58b12;
 }
 
+.jbl-admin-refresh {
+    margin: 0.45rem 0 0;
+}
+
+.jbl-copy-refresh {
+    margin: 0;
+    padding: 0.18rem 0.5rem;
+    border: 1px solid #d5dbe3;
+    border-radius: 999px;
+    background: #f8fafc;
+    color: #3d4f9f;
+    font-size: 0.82rem;
+    cursor: pointer;
+}
+
 .jbl-jump {
     display: flex;
     flex-wrap: wrap;

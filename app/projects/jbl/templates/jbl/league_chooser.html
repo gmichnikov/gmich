@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "jbl/_section.html" import jbl_section %}
+{% from "jbl/_section.html" import jbl_section, jbl_copy_refresh with context %}
 
 {% block title %}{{ league }} · JBL{% endblock %}
 
@@ -13,6 +13,7 @@
         <p class="jbl-crumb"><a href="{{ url_for('jbl.index') }}">JBL</a></p>
         <h1 class="jbl-title">{{ league }}</h1>
         <p class="jbl-intro">Choose East or West.</p>
+        {{ jbl_copy_refresh(league) }}
     </header>
 
     {% call jbl_section("divisions", "Divisions") %}

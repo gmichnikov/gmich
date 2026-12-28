@@ -7,6 +7,14 @@
 </details>
 {% endmacro %}
 
+{% macro jbl_copy_refresh(league) %}
+{% if current_user.is_authenticated and current_user.is_admin %}
+<p class="jbl-admin-refresh">
+    <button type="button" class="jbl-copy-refresh" data-jbl-copy-league="{{ league }}">Copy refresh command</button>
+</p>
+{% endif %}
+{% endmacro %}
+
 {% macro jbl_star(kind, fav_id, name, href) %}
 <button
     type="button"

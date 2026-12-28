@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "jbl/_game.html" import compact_game_days, compact_game_row %}
-{% from "jbl/_section.html" import jbl_section, jbl_star, jbl_standings_table %}
+{% from "jbl/_section.html" import jbl_section, jbl_star, jbl_standings_table, jbl_copy_refresh with context %}
 
 {% block title %}{{ division }} · JBL{% endblock %}
 
@@ -22,6 +22,7 @@
             {{ jbl_star("league", division|jbl_division_slug, division, url_for("jbl.league", slug=division|jbl_division_slug)) }}
         </div>
         <p class="jbl-intro">Standings, results, and remaining games.</p>
+        {{ jbl_copy_refresh(parent_league) }}
         <nav class="jbl-jump" aria-label="On this page">
             <a href="#standings">Standings</a>
             <a href="#results">Results</a>

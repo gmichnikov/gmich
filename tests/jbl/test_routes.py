@@ -14,6 +14,17 @@ from app.projects.jbl.routes import jbl_bp
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 
 
+class _AdminUser:
+    is_authenticated = True
+    is_active = True
+    is_anonymous = False
+    is_admin = True
+    email = "admin@example.com"
+
+    def get_id(self):
+        return "1"
+
+
 def _create_test_app():
     app = Flask(__name__, template_folder=os.path.join(ROOT, "app", "templates"))
     app.config["TESTING"] = True
@@ -28,13 +39,37 @@ def _create_test_app():
     login_manager.init_app(app)
 
     @login_manager.user_loader
-    def load_user(_user_id):
+    def load_user(user_id):
+        if user_id == "1":
+            return _AdminUser()
         return None
 
     app.register_blueprint(jbl_bp)
     app.add_url_rule("/", endpoint="main.index", view_func=lambda: "home")
     app.add_url_rule("/login", endpoint="auth.login", view_func=lambda: "login")
     app.add_url_rule("/register", endpoint="auth.register", view_func=lambda: "register")
+    app.add_url_rule("/feedback", endpoint="main.feedback", view_func=lambda: "feedback")
+    app.add_url_rule("/profile", endpoint="auth.profile", view_func=lambda: "profile")
+    app.add_url_rule("/logout", endpoint="auth.logout", view_func=lambda: "logout")
+    for endpoint in (
+        "admin.manage_users",
+        "admin.reset_password",
+        "admin.add_credits",
+        "admin.view_all_signup_lists",
+        "admin.view_swap_requests",
+        "admin.view_logs",
+        "sports_schedule_admin.index",
+        "admin.travel_log_tags",
+        "betfake.admin_sync",
+        "admin.helper_admin",
+        "admin.kids_ai_allowlist",
+        "camps.admin_dashboard",
+    ):
+        app.add_url_rule(
+            f"/_test/{endpoint}",
+            endpoint=endpoint,
+            view_func=lambda: endpoint,
+        )
     return app
 
 
@@ -220,12 +255,14 @@ class JblPageTest(unittest.TestCase):
         self.assertIn(b"/jbl/leagues/b6s-e", chooser.data)
         self.assertIn(b"/jbl/leagues/b6s-w", chooser.data)
         self.assertNotIn(b"Denville B6S-W", chooser.data)
+        self.assertNotIn(b"Copy refresh command", chooser.data)
 
         league = self.client.get("/jbl/leagues/b6s-w")
         self.assertEqual(league.status_code, 200)
         self.assertIn(b"B6S-W", league.data)
         self.assertIn(b"Denville B6S-W", league.data)
         self.assertIn(b"Upcoming games", league.data)
+        self.assertNotIn(b"Copy refresh command", league.data)
         self.assertIn(b"jbl-compact-game", league.data)
         self.assertIn(b"jbl-compact-result", league.data)
         self.assertIn(b"jbl-score-win", league.data)
@@ -343,6 +380,24 @@ class JblPageTest(unittest.TestCase):
 
         missing = self.client.get("/jbl/leagues/not-a-league")
         self.assertEqual(missing.status_code, 404)
+
+    @patch("app.projects.jbl.routes.log_project_visit")
+    def test_admin_can_copy_league_refresh_command(self, _log):
+        self._seed_pages()
+        with self.client.session_transaction() as session:
+            session["_user_id"] = "1"
+            session["_fresh"] = True
+
+        chooser = self.client.get("/jbl/leagues/b6-silver")
+        self.assertEqual(chooser.status_code, 200)
+        self.assertIn(b"Copy refresh command", chooser.data)
+        self.assertIn(b'data-jbl-copy-league="B6 - Silver"', chooser.data)
+
+        league = self.client.get("/jbl/leagues/b6s-w")
+        self.assertEqual(league.status_code, 200)
+        self.assertIn(b"Copy refresh command", league.data)
+        self.assertIn(b'data-jbl-copy-league="B6 - Silver"', league.data)
+        self.assertNotIn(b'data-jbl-copy-league="B6S-W"', league.data)
 
     @patch("app.projects.jbl.routes.log_project_visit")
     def test_status_page_is_public(self, _log):

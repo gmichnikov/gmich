@@ -385,6 +385,25 @@
         });
     });
 
+    document.querySelectorAll(".jbl-copy-refresh").forEach(function (button) {
+        button.addEventListener("click", function () {
+            var league = button.getAttribute("data-jbl-copy-league") || "";
+            var command = "heroku run 'flask jbl pull --league \"" + league + "\"' -a gmich";
+            var original = button.textContent;
+            function markCopied() {
+                button.textContent = "Copied";
+                window.setTimeout(function () {
+                    button.textContent = original;
+                }, 1500);
+            }
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(command).then(markCopied);
+            } else {
+                window.prompt("Copy this command", command);
+            }
+        });
+    });
+
     if (window.location.hash) {
         openTarget(window.location.hash.replace("#", ""));
     }
