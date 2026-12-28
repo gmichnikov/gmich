@@ -9,6 +9,8 @@ from app.projects.jbl.constants import DIVISION_TO_LEAGUE
 
 TEAM_SCORE_RE = re.compile(r"^(.*?)\s*\((\d+)\)\s*$")
 PLACEHOLDER_TEAMS = {"", "tba"}
+STANDINGS_HEADER = ["Team", "Wins", "Loss", "Tie", "Points", "PF", "PA"]
+PAGE_SNIPPET_LIMIT = 240
 
 
 class _TableCollector(HTMLParser):
@@ -84,6 +86,32 @@ def _find_table(page_html, header):
             if row[: len(header)] == header:
                 return table
     return None
+
+
+def _export_tables(page_html):
+    return [
+        table
+        for table in parse_tables(page_html)
+        if "exportTable" in (table["attrs"].get("class") or "")
+    ]
+
+
+def page_failure_clues(page_html):
+    """Short diagnostics for an unusable JBL response."""
+    text = page_html or ""
+    tables = parse_tables(text)
+    export_tables = _export_tables(text)
+    clues = [f"page length {len(text)}"]
+    if export_tables:
+        clues.append(f"export table rows {len(export_tables[0]['rows'])}")
+    elif tables:
+        clues.append(f"{len(tables)} tables, none with the expected header")
+    else:
+        clues.append("no tables")
+    snippet = re.sub(r"\s+", " ", text).strip()[:PAGE_SNIPPET_LIMIT]
+    if snippet:
+        clues.append(f"snippet: {snippet}")
+    return "; ".join(clues)
 
 
 def parse_results(page_html):
@@ -182,16 +210,16 @@ def parse_schedule(page_html):
 def parse_standings(page_html):
     if page_looks_blocked(page_html):
         raise ValueError("JBL blocked the standings request")
-    table = _find_table(
-        page_html, ["Team", "Wins", "Loss", "Tie", "Points", "PF", "PA"]
-    )
+    table = _find_table(page_html, STANDINGS_HEADER)
     if table is None:
+        if _export_tables(page_html):
+            raise ValueError("Standings table had no teams")
         raise ValueError("Standings table was missing")
 
     current_league = None
     rows = []
     for cells in table["rows"]:
-        if cells == ["Team", "Wins", "Loss", "Tie", "Points", "PF", "PA"]:
+        if cells == STANDINGS_HEADER:
             continue
         if len(cells) == 1:
             current_league = cells[0]

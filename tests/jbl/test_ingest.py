@@ -24,21 +24,48 @@ def _create_test_app():
     return app
 
 
+EMPTY_STANDINGS_HTML = """
+<table class="table table-bordered table-striped mbl_responsive exportTable">
+</table>
+"""
+
+
+def _next_page(pages, fallback):
+    if not pages:
+        return fallback
+    if len(pages) > 1:
+        return pages.pop(0)
+    return pages[0]
+
+
 class FakeClient:
-    def __init__(self, results_html, standings_html, schedule_html):
+    def __init__(
+        self,
+        results_html,
+        standings_html,
+        schedule_html,
+        standings_pages=None,
+        schedule_pages=None,
+    ):
         self.results_html = results_html
         self.standings_html = standings_html
         self.schedule_html = schedule_html
+        self.standings_pages = list(standings_pages) if standings_pages else None
+        self.schedule_pages = list(schedule_pages) if schedule_pages else None
         self.request_count = 0
         self.result_calls = 0
+        self.standings_calls = 0
+        self.schedule_calls = 0
 
     def fetch_standings(self, leagues):
         self.request_count += 1
-        return self.standings_html
+        self.standings_calls += 1
+        return _next_page(self.standings_pages, self.standings_html)
 
     def fetch_schedule(self):
         self.request_count += 1
-        return self.schedule_html
+        self.schedule_calls += 1
+        return _next_page(self.schedule_pages, self.schedule_html)
 
     def fetch_results(self, league):
         self.request_count += 1
@@ -118,3 +145,51 @@ class IngestTest(unittest.TestCase):
         run = run_pull(client=client, notify=True, today=date(2026, 12, 26))
         self.assertEqual(run.status, "failed")
         notify.assert_called_once()
+        self.assertTrue(notify.call_args.kwargs.get("updated_any_league", True))
+
+    @patch("app.projects.jbl.ingest.LEAGUE_NAMES", ["B6 - Silver"])
+    def test_standings_retry_succeeds_on_second_response(self):
+        client = FakeClient(
+            self.results_html,
+            self.standings_html,
+            self.schedule_html,
+            standings_pages=[EMPTY_STANDINGS_HTML, self.standings_html],
+        )
+        run = run_pull(client=client, notify=False, today=date(2026, 12, 26))
+        self.assertEqual(run.status, "success")
+        self.assertEqual(client.standings_calls, 2)
+        self.assertEqual(JblStanding.query.count(), 28)
+
+    @patch("app.projects.jbl.ingest.notify_admin_failure")
+    @patch("app.projects.jbl.ingest.LEAGUE_NAMES", ["B6 - Silver"])
+    def test_empty_standings_fail_after_retry_with_clues(self, notify):
+        client = FakeClient(
+            self.results_html,
+            self.standings_html,
+            self.schedule_html,
+            standings_pages=[EMPTY_STANDINGS_HTML],
+        )
+        run = run_pull(client=client, notify=True, today=date(2026, 12, 26))
+        self.assertEqual(run.status, "failed")
+        self.assertEqual(client.standings_calls, 2)
+        self.assertEqual(client.schedule_calls, 0)
+        self.assertIn("Standings table had no teams", run.message)
+        self.assertIn("page length", run.message)
+        self.assertIn("export table rows 0", run.message)
+        notify.assert_called_once()
+        self.assertFalse(notify.call_args.kwargs["updated_any_league"])
+        state = JblLeagueState.query.filter_by(league="B6 - Silver").one()
+        self.assertEqual(state.last_status, "never")
+        self.assertTrue(state.stale)
+
+    @patch("app.projects.jbl.ingest.LEAGUE_NAMES", ["B6 - Silver"])
+    def test_schedule_retry_succeeds_on_second_response(self):
+        client = FakeClient(
+            self.results_html,
+            self.standings_html,
+            self.schedule_html,
+            schedule_pages=["<html>no schedule</html>", self.schedule_html],
+        )
+        run = run_pull(client=client, notify=False, today=date(2026, 12, 26))
+        self.assertEqual(run.status, "success")
+        self.assertEqual(client.schedule_calls, 2)

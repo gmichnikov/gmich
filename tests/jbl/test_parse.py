@@ -3,7 +3,12 @@ from datetime import date
 from pathlib import Path
 
 from app.projects.jbl.constants import fetch_season_open
-from app.projects.jbl.parse import parse_results, parse_schedule, parse_standings
+from app.projects.jbl.parse import (
+    page_failure_clues,
+    parse_results,
+    parse_schedule,
+    parse_standings,
+)
 from app.projects.jbl.validate import standings_mismatches
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -44,6 +49,33 @@ class ParseTest(unittest.TestCase):
         self.assertEqual(rows[0]["game_number"], 1008)
         self.assertEqual(rows[0]["location"], "Basking Ridge - Cedar Hill Elementary School")
         self.assertFalse(rows[0]["is_placeholder"])
+
+    def test_empty_standings_export_table_is_reported_as_no_teams(self):
+        html = """
+        <table class="table table-bordered table-striped mbl_responsive exportTable">
+            <!-- <thead>
+                <tr>
+                    <th>Team</th><th>Wins</th><th>Loss</th><th>Tie</th>
+                    <th>Points</th><th>PF</th><th>PA</th>
+                </tr>
+            </thead> -->
+        </table>
+        """
+        with self.assertRaises(ValueError) as raised:
+            parse_standings(html)
+        self.assertEqual(str(raised.exception), "Standings table had no teams")
+
+    def test_missing_standings_table_stays_missing(self):
+        with self.assertRaises(ValueError) as raised:
+            parse_standings("<html><body><p>Standings</p></body></html>")
+        self.assertEqual(str(raised.exception), "Standings table was missing")
+
+    def test_page_failure_clues_include_length_and_snippet(self):
+        html = "<html><body>Please try again later</body></html>"
+        clues = page_failure_clues(html)
+        self.assertIn(f"page length {len(html)}", clues)
+        self.assertIn("no tables", clues)
+        self.assertIn("Please try again later", clues)
 
     def test_placeholder_schedule_row_is_flagged(self):
         html = """

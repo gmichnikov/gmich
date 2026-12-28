@@ -7,13 +7,20 @@ from app import db
 from app.projects.jbl.client import JblClient
 from app.projects.jbl.constants import (
     LEAGUE_NAMES,
+    MAX_PAGE_ATTEMPTS,
     MAX_RESULTS_ATTEMPTS,
     MIN_RERUN_HOURS,
     fetch_season_open,
 )
 from app.projects.jbl.models import JblFetchRun, JblGame, JblLeagueState, JblStanding
 from app.projects.jbl.notify import notify_admin_failure
-from app.projects.jbl.parse import game_key, parse_results, parse_schedule, parse_standings
+from app.projects.jbl.parse import (
+    game_key,
+    page_failure_clues,
+    parse_results,
+    parse_schedule,
+    parse_standings,
+)
 from app.projects.jbl.validate import standings_mismatches
 
 logger = logging.getLogger(__name__)
@@ -187,6 +194,21 @@ def _union_results(pulls):
     return list(union.values())
 
 
+def _fetch_parsed_page(fetch, parse, label):
+    last_error = None
+    last_html = None
+    for attempt in range(MAX_PAGE_ATTEMPTS):
+        try:
+            last_html = fetch()
+            return parse(last_html)
+        except Exception as exc:
+            last_error = exc
+            logger.info("%s attempt %s failed: %s", label, attempt + 1, exc)
+    if last_html is None:
+        raise ValueError(str(last_error) if last_error else f"{label} fetch failed")
+    raise ValueError(f"{last_error} ({page_failure_clues(last_html)})")
+
+
 def _fetch_verified_league(client, league, league_standings):
     last_error = "Results pull failed"
     clean_pulls = []
@@ -240,10 +262,16 @@ def run_pull(trigger="cli", force=False, client=None, today=None, notify=True):
 
     failed = []
     try:
-        standings_html = client.fetch_standings(LEAGUE_NAMES)
-        standings_rows = parse_standings(standings_html)
-        schedule_html = client.fetch_schedule()
-        schedule_rows = parse_schedule(schedule_html)
+        standings_rows = _fetch_parsed_page(
+            lambda: client.fetch_standings(LEAGUE_NAMES),
+            parse_standings,
+            "Standings",
+        )
+        schedule_rows = _fetch_parsed_page(
+            client.fetch_schedule,
+            parse_schedule,
+            "Schedule",
+        )
     except Exception as exc:
         run.finished_at = _utcnow()
         run.status = "failed"
@@ -251,7 +279,7 @@ def run_pull(trigger="cli", force=False, client=None, today=None, notify=True):
         run.message = f"Standings or schedule fetch failed: {exc}"
         db.session.commit()
         if notify:
-            notify_admin_failure(run, ["all leagues"])
+            notify_admin_failure(run, [], updated_any_league=False)
         return run
 
     standings_by_league = {}
