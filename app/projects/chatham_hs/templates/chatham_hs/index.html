@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block title %}Chatham HS{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('chatham_hs.static', filename='chatham_hs.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="chatham-hs-page">
+    <header class="chatham-hs-header">
+        <div class="chatham-hs-heading">
+            <h1 class="chatham-hs-title">Chatham HS</h1>
+            <p class="chatham-hs-note">
+                {% if updated_at %}Updated {{ updated_at }}.{% else %}No saved schedule yet.{% endif %}
+                <a href="{{ source_url }}" target="_blank" rel="noopener noreferrer">Source</a>
+            </p>
+        </div>
+        {% if stale %}
+        <p class="chatham-hs-warning">The last refresh failed, so this page is showing the last saved games.{% if last_error %} {{ last_error }}{% endif %}</p>
+        {% endif %}
+        <div class="chatham-hs-filters">
+            <div class="chatham-hs-filter-group" role="group" aria-label="Dates">
+                <a class="chatham-hs-filter{% if when == 'future' %} chatham-hs-filter-on{% endif %}" href="{{ url_for('chatham_hs.index', when='future', team=team) }}">Future</a>
+                <a class="chatham-hs-filter{% if when == 'all' %} chatham-hs-filter-on{% endif %}" href="{{ url_for('chatham_hs.index', when='all', team=team) }}">All</a>
+                <a class="chatham-hs-filter{% if when == 'past' %} chatham-hs-filter-on{% endif %}" href="{{ url_for('chatham_hs.index', when='past', team=team) }}">Past</a>
+            </div>
+            <div class="chatham-hs-filter-group" role="group" aria-label="Teams">
+                <a class="chatham-hs-filter{% if team == 'all' %} chatham-hs-filter-on{% endif %}" href="{{ url_for('chatham_hs.index', when=when, team='all') }}">All teams</a>
+                <a class="chatham-hs-filter{% if team == 'boys' %} chatham-hs-filter-on{% endif %}" href="{{ url_for('chatham_hs.index', when=when, team='boys') }}">Boys</a>
+                <a class="chatham-hs-filter{% if team == 'girls' %} chatham-hs-filter-on{% endif %}" href="{{ url_for('chatham_hs.index', when=when, team='girls') }}">Girls</a>
+            </div>
+            <p class="chatham-hs-count">{{ event_count }} game{% if event_count != 1 %}s{% endif %}</p>
+        </div>
+    </header>
+
+    {% if not stored_count %}
+    <p class="chatham-hs-message">No games are stored yet.</p>
+    {% elif not days %}
+    <p class="chatham-hs-message">No games match these filters.</p>
+    {% else %}
+    <div class="chatham-hs-table-wrap">
+        <table class="chatham-hs-table">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Time</th>
+                    <th>Team</th>
+                    <th></th>
+                    <th>Opponent</th>
+                    <th class="chatham-hs-location">Location</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for day in days %}
+                    {% for event in day.events %}
+                    <tr class="chatham-hs-row{% if loop.first %} chatham-hs-row-day{% endif %}">
+                        <td class="chatham-hs-date">{% if loop.first %}{{ day.date.strftime('%a %-m/%-d') }}{% endif %}</td>
+                        <td class="chatham-hs-time">{{ event.time_raw or 'TBA' }}</td>
+                        <td class="chatham-hs-team" title="{{ event.team.name }}">{{ event.team|chatham_hs_team }}</td>
+                        <td class="chatham-hs-home-away">{% if event.home_away == 'away' %}@{% else %}vs{% endif %}</td>
+                        <td class="chatham-hs-opponent">
+                            {{ event.opponent|chatham_hs_opponent }}{% if event.event_title %} <span class="chatham-hs-event-title">{{ event.event_title }}</span>{% endif %}
+                            {% if event.location %}
+                            <div class="chatham-hs-location-inline">{{ event.location }}</div>
+                            {% endif %}
+                        </td>
+                        <td class="chatham-hs-location">{{ event.location or '' }}</td>
+                    </tr>
+                    {% endfor %}
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

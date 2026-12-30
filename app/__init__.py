@@ -145,6 +145,7 @@ def create_app():
     from app.projects.election2026.routes import election2026_bp
     from app.projects.njt.routes import njt_bp
     from app.projects.jbl.routes import jbl_bp
+    from app.projects.chatham_hs.routes import chatham_hs_bp
 
     app.register_blueprint(main_bp)
     app.register_blueprint(agent_api_bp)
@@ -226,6 +227,7 @@ def create_app():
     app.register_blueprint(election2026_bp)
     app.register_blueprint(njt_bp)
     app.register_blueprint(jbl_bp)
+    app.register_blueprint(chatham_hs_bp)
 
     # Import models to ensure they're known to Flask-SQLAlchemy
     from app.models import User, LogEntry
@@ -365,6 +367,11 @@ def create_app():
         JblLeagueState,
         JblStanding,
     )
+    from app.projects.chatham_hs.models import (
+        ChathamHsEvent,
+        ChathamHsFetchRun,
+        ChathamHsTeam,
+    )
     from app.projects.kids_ai.models import (
         KidsAiParent,
         KidsAiChild,
@@ -437,6 +444,7 @@ def create_app():
     from app.projects.kids_ai.commands import init_app as init_kids_ai_commands
     from app.projects.election2026.commands import init_app as init_election2026_commands
     from app.projects.jbl.commands import init_app as init_jbl_commands
+    from app.projects.chatham_hs.commands import init_app as init_chatham_hs_commands
     from app.core.commands import init_app as init_credit_commands
 
     init_credit_commands(app)
@@ -451,6 +459,7 @@ def create_app():
     init_kids_ai_commands(app)
     init_election2026_commands(app)
     init_jbl_commands(app)
+    init_chatham_hs_commands(app)
 
     # App-level 404 handler — catches 404s from any blueprint (travel_log, notes, etc.)
     @app.errorhandler(404)

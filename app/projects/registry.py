@@ -718,6 +718,17 @@ PROJECTS = [
         "order": 38,
     },
     {
+        "id": "chatham_hs",
+        "name": "Chatham HS",
+        "description": "Chatham High School varsity schedules",
+        "url": "/chatham-hs",
+        "auth_required": False,
+        "status": "active",
+        "type": "project",
+        "icon": "🏫",
+        "order": 39,
+    },
+    {
         "id": "recipes",
         "name": "Recipes",
         "description": "Kitchen ingredient sheets — public, no login",

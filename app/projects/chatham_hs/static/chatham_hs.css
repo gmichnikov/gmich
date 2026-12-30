@@ -1,0 +1,205 @@
+/* Chatham HS schedules. Class names are prefixed so they do not collide. */
+
+.chatham-hs-page {
+    max-width: 1180px;
+    margin: 0 auto;
+    color: #1f2933;
+}
+
+.chatham-hs-header {
+    background: #fff;
+    border-radius: 10px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+    padding: 0.7rem 0.85rem 0.75rem;
+    margin-bottom: 0.6rem;
+}
+
+.chatham-hs-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.35rem 1rem;
+}
+
+.chatham-hs-title {
+    margin: 0;
+    font-size: 1.25rem;
+    line-height: 1.2;
+}
+
+.chatham-hs-note,
+.chatham-hs-count,
+.chatham-hs-message {
+    margin: 0;
+    color: #52606d;
+    font-size: 0.9rem;
+}
+
+.chatham-hs-note a {
+    margin-left: 0.45rem;
+    color: #3d4f9f;
+}
+
+.chatham-hs-warning {
+    margin: 0.45rem 0 0;
+    color: #8a4b08;
+    font-size: 0.9rem;
+}
+
+.chatham-hs-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem 0.75rem;
+    margin-top: 0.55rem;
+}
+
+.chatham-hs-filter-group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+}
+
+.chatham-hs-filter {
+    display: inline-block;
+    padding: 0.18rem 0.55rem;
+    border: 1px solid #d5dbe3;
+    border-radius: 999px;
+    color: #1f2933;
+    text-decoration: none;
+    background: #f8fafc;
+    font-size: 0.85rem;
+}
+
+.chatham-hs-filter-on {
+    background: #1f2933;
+    border-color: #1f2933;
+    color: #fff;
+}
+
+.chatham-hs-count {
+    margin-left: auto;
+}
+
+.chatham-hs-message {
+    background: #fff;
+    border-radius: 10px;
+    padding: 0.75rem 0.85rem;
+}
+
+.chatham-hs-table-wrap {
+    overflow-x: auto;
+    background: #fff;
+    border-radius: 10px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+}
+
+.chatham-hs-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+    line-height: 1.25;
+}
+
+.chatham-hs-table th,
+.chatham-hs-table td {
+    padding: 0.28rem 0.5rem;
+    text-align: left;
+    vertical-align: top;
+    white-space: nowrap;
+}
+
+.chatham-hs-table th {
+    position: sticky;
+    top: 0;
+    background: #f4f6f8;
+    color: #52606d;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+}
+
+.chatham-hs-table tbody tr:nth-child(even) {
+    background: #f8fafc;
+}
+
+.chatham-hs-row-day td {
+    border-top: 1px solid #d9e2ec;
+}
+
+.chatham-hs-table tbody tr:first-child td {
+    border-top: 0;
+}
+
+.chatham-hs-date {
+    width: 5.2rem;
+    font-weight: 600;
+}
+
+.chatham-hs-time {
+    width: 4.4rem;
+}
+
+.chatham-hs-team {
+    width: 5.6rem;
+    white-space: nowrap;
+}
+
+.chatham-hs-location-inline {
+    display: none;
+}
+
+.chatham-hs-home-away {
+    width: 1.6rem;
+    color: #52606d;
+}
+
+.chatham-hs-opponent,
+.chatham-hs-location {
+    white-space: normal;
+}
+
+.chatham-hs-event-title {
+    color: #52606d;
+    font-weight: 400;
+}
+
+.chatham-hs-event-title::before {
+    content: " · ";
+}
+
+@media (max-width: 720px) {
+    .chatham-hs-count {
+        margin-left: 0;
+    }
+
+    .chatham-hs-table {
+        font-size: 0.82rem;
+    }
+
+    .chatham-hs-table th,
+    .chatham-hs-table td {
+        padding: 0.28rem 0.32rem;
+        white-space: normal;
+    }
+
+    .chatham-hs-date,
+    .chatham-hs-time,
+    .chatham-hs-team,
+    .chatham-hs-home-away {
+        white-space: nowrap;
+    }
+
+    .chatham-hs-location {
+        display: none;
+    }
+
+    .chatham-hs-location-inline {
+        display: block;
+        margin-top: 0.1rem;
+        color: #52606d;
+        font-weight: 400;
+    }
+}
