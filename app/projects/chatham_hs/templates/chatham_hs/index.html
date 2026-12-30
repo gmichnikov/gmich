@@ -19,6 +19,14 @@
         {% if stale %}
         <p class="chatham-hs-warning">The last refresh failed, so this page is showing the last saved games.{% if last_error %} {{ last_error }}{% endif %}</p>
         {% endif %}
+        {% if current_user.is_authenticated and current_user.is_admin %}
+        <form class="chatham-hs-upload" method="post" action="{{ url_for('chatham_hs.upload') }}" enctype="multipart/form-data">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label class="chatham-hs-upload-label" for="chatham-hs-schedule-file">Upload schedule JSON</label>
+            <input id="chatham-hs-schedule-file" class="chatham-hs-upload-input" type="file" name="schedule_file" accept="application/json,.json" required>
+            <button class="chatham-hs-upload-button" type="submit">Upload</button>
+        </form>
+        {% endif %}
         <div class="chatham-hs-filters">
             <div class="chatham-hs-filter-group" role="group" aria-label="Dates">
                 <a class="chatham-hs-filter{% if when == 'future' %} chatham-hs-filter-on{% endif %}" href="{{ url_for('chatham_hs.index', when='future', team=team) }}">Future</a>

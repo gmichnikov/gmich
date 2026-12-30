@@ -1,6 +1,10 @@
 """Fetch Chatham HS schedules, keep the last good copy, and seed default teams."""
 
+import json
 from datetime import date, datetime, timezone
+from pathlib import Path
+
+from flask import current_app
 
 from app import db
 from app.projects.chatham_hs.client import ChathamHsClient
@@ -8,6 +12,9 @@ from app.projects.chatham_hs.constants import DEFAULT_TEAMS, SKIP_EVENT_TYPES
 from app.projects.chatham_hs.models import ChathamHsEvent, ChathamHsFetchRun, ChathamHsTeam
 from app.projects.chatham_hs.parse import ScheduleFetchError, parse_printview
 from app.projects.chatham_hs.season import in_season
+
+EXPORT_FILENAME = "chatham_hs_schedule.json"
+EXPORT_VERSION = 1
 
 
 def _utcnow():
@@ -111,6 +118,92 @@ def run_pull(trigger="cli", client=None, today=None):
         f" ({in_season_count} in season on {today.isoformat()})."
     )
     return _finish(run, "ok", message, event_count=saved_count)
+
+
+def export_path():
+    return Path(current_app.instance_path) / EXPORT_FILENAME
+
+
+def schedule_payload():
+    teams = enabled_teams()
+    events = stored_events()
+    return {
+        "version": EXPORT_VERSION,
+        "exported_at": _utcnow().isoformat(),
+        "teams": [
+            {
+                "source_team_id": team.source_team_id,
+                "name": team.name,
+            }
+            for team in teams
+        ],
+        "events": [_event_to_dict(event) for event in events],
+    }
+
+
+def write_schedule_file(path=None):
+    path = Path(path) if path else export_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(schedule_payload(), indent=2) + "\n")
+    return path
+
+
+def import_schedule(payload, trigger="upload"):
+    """Replace saved events from an uploaded schedule file."""
+    teams = enabled_teams()
+    run = ChathamHsFetchRun(trigger=trigger, status="running", team_count=len(teams))
+    db.session.add(run)
+    db.session.commit()
+
+    try:
+        events = _events_from_payload(payload)
+        kept = [event for event in events if keep_event(event)]
+        _validate_kept_events(teams, kept)
+        saved_at = _utcnow()
+        for team in teams:
+            team.last_attempt_at = saved_at
+        _replace_events(teams, kept, saved_at)
+    except Exception as exc:
+        message = str(exc) or exc.__class__.__name__
+        for team in teams:
+            team.last_status = "failed"
+            team.last_error = message
+        db.session.commit()
+        return _finish(run, "failed", message)
+
+    saved_count = ChathamHsEvent.query.count()
+    message = f"Imported {saved_count} events for {len(teams)} teams."
+    return _finish(run, "ok", message, event_count=saved_count)
+
+
+def _event_to_dict(event):
+    starts_at = event.starts_at.isoformat() if event.starts_at else None
+    return {
+        "source_event_id": event.source_event_id,
+        "team_id": event.team.source_team_id,
+        "team_name": event.team.name,
+        "activity": event.activity,
+        "event_type": event.event_type,
+        "date": event.event_date.isoformat(),
+        "time_raw": event.time_raw,
+        "starts_at": starts_at,
+        "opponent": event.opponent,
+        "event_title": event.event_title,
+        "home_away": event.home_away,
+        "location": event.location,
+        "bus_depart": event.bus_depart,
+    }
+
+
+def _events_from_payload(payload):
+    if not isinstance(payload, dict):
+        raise ScheduleFetchError("Schedule file must be a JSON object.")
+    if payload.get("version") != EXPORT_VERSION:
+        raise ScheduleFetchError("Schedule file version is missing or unsupported.")
+    events = payload.get("events")
+    if not isinstance(events, list) or not events:
+        raise ScheduleFetchError("Schedule file has no events.")
+    return events
 
 
 def _validate_kept_events(teams, events):

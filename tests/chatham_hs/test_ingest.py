@@ -6,7 +6,13 @@ from pathlib import Path
 from flask import Flask
 
 from app import db
-from app.projects.chatham_hs.ingest import run_pull, stored_events
+from app.projects.chatham_hs.ingest import (
+    import_schedule,
+    run_pull,
+    schedule_payload,
+    stored_events,
+    write_schedule_file,
+)
 from app.projects.chatham_hs.models import ChathamHsEvent, ChathamHsTeam
 from app.projects.chatham_hs.parse import ScheduleFetchError
 from app.projects.chatham_hs.season import in_season
@@ -94,3 +100,26 @@ class IngestTest(unittest.TestCase):
         team = ChathamHsTeam.query.filter_by(source_team_id=1296961).first()
         self.assertEqual(team.last_status, "failed")
         self.assertIn("Cloudflare", team.last_error)
+
+    def test_export_and_import_round_trip(self):
+        run_pull(client=FakeClient(self.html), today=date(2026, 12, 30))
+        path = Path(self.app.instance_path) / "chatham_hs_schedule.json"
+        written = write_schedule_file(path)
+        self.assertTrue(written.exists())
+        payload = schedule_payload()
+        self.assertEqual(len(payload["events"]), 55)
+
+        ChathamHsEvent.query.delete()
+        db.session.commit()
+        self.assertEqual(ChathamHsEvent.query.count(), 0)
+
+        imported = import_schedule(payload)
+        self.assertEqual(imported.status, "ok")
+        self.assertEqual(ChathamHsEvent.query.count(), 55)
+        self.assertTrue(any(event.opponent == "Delbarton School" for event in stored_events()))
+
+    def test_bad_import_keeps_last_good_events(self):
+        run_pull(client=FakeClient(self.html), today=date(2026, 12, 30))
+        failed = import_schedule({"version": 1, "events": []})
+        self.assertEqual(failed.status, "failed")
+        self.assertEqual(ChathamHsEvent.query.count(), 55)

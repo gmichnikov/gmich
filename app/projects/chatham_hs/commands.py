@@ -7,7 +7,13 @@ from flask.cli import with_appcontext
 
 from app.projects.chatham_hs.client import ChathamHsClient
 from app.projects.chatham_hs.constants import DEFAULT_TEAM_IDS
-from app.projects.chatham_hs.ingest import latest_run, run_pull, stored_events, enabled_teams
+from app.projects.chatham_hs.ingest import (
+    enabled_teams,
+    latest_run,
+    run_pull,
+    stored_events,
+    write_schedule_file,
+)
 from app.projects.chatham_hs.parse import ScheduleFetchError, parse_printview
 from app.projects.chatham_hs.season import in_season, season_label
 
@@ -48,11 +54,13 @@ def fetch_command(team_ids):
 @chatham_hs_cli.command("pull")
 @with_appcontext
 def pull_command():
-    """Fetch enabled teams and save the last good schedule."""
+    """Fetch enabled teams, save the last good schedule, and write the upload file."""
     run = run_pull(trigger="cli")
     click.echo(run.message or run.status)
     if run.status != "ok":
         raise click.exceptions.Exit(1)
+    path = write_schedule_file()
+    click.echo(f"Wrote {path}")
 
 
 @chatham_hs_cli.command("show")

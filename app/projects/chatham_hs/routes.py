@@ -1,8 +1,12 @@
 """Public Chatham HS schedule page. Login is not required."""
 
-from flask import Blueprint, render_template, request
+import json
+
+from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+from flask_login import current_user, login_required
 
 from app.projects.chatham_hs.constants import SOURCE_SCHEDULE_URL
+from app.projects.chatham_hs.ingest import import_schedule
 from app.projects.chatham_hs.models import ChathamHsEvent
 from app.projects.chatham_hs.pages import (
     filtered_events,
@@ -50,3 +54,24 @@ def index():
         last_error=last_run.message if stale else None,
         source_url=SOURCE_SCHEDULE_URL,
     )
+
+
+@chatham_hs_bp.route("/upload", methods=["POST"])
+@login_required
+def upload():
+    if not current_user.is_admin:
+        abort(403)
+    uploaded = request.files.get("schedule_file")
+    if uploaded is None or not uploaded.filename:
+        flash("Choose a schedule JSON file to upload.")
+        return redirect(url_for("chatham_hs.index"))
+
+    try:
+        payload = json.load(uploaded.stream)
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        flash("That file is not valid JSON.")
+        return redirect(url_for("chatham_hs.index"))
+
+    run = import_schedule(payload)
+    flash(run.message or run.status)
+    return redirect(url_for("chatham_hs.index"))

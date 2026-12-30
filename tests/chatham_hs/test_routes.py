@@ -1,3 +1,5 @@
+import io
+import json
 import os
 import unittest
 from datetime import date, datetime, timezone
@@ -15,6 +17,17 @@ from app.projects.chatham_hs.routes import chatham_hs_bp
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 
 
+class _AdminUser:
+    is_authenticated = True
+    is_active = True
+    is_anonymous = False
+    is_admin = True
+    email = "admin@example.com"
+
+    def get_id(self):
+        return "1"
+
+
 def _create_test_app():
     app = Flask(__name__, template_folder=os.path.join(ROOT, "app", "templates"))
     app.config["TESTING"] = True
@@ -30,12 +43,36 @@ def _create_test_app():
 
     @login_manager.user_loader
     def load_user(user_id):
+        if user_id == "1":
+            return _AdminUser()
         return None
 
     app.register_blueprint(chatham_hs_bp)
     app.add_url_rule("/", endpoint="main.index", view_func=lambda: "home")
     app.add_url_rule("/login", endpoint="auth.login", view_func=lambda: "login")
     app.add_url_rule("/register", endpoint="auth.register", view_func=lambda: "register")
+    app.add_url_rule("/feedback", endpoint="main.feedback", view_func=lambda: "feedback")
+    app.add_url_rule("/profile", endpoint="auth.profile", view_func=lambda: "profile")
+    app.add_url_rule("/logout", endpoint="auth.logout", view_func=lambda: "logout")
+    for endpoint in (
+        "admin.manage_users",
+        "admin.reset_password",
+        "admin.add_credits",
+        "admin.view_all_signup_lists",
+        "admin.view_swap_requests",
+        "admin.view_logs",
+        "sports_schedule_admin.index",
+        "admin.travel_log_tags",
+        "betfake.admin_sync",
+        "admin.helper_admin",
+        "admin.kids_ai_allowlist",
+        "camps.admin_dashboard",
+    ):
+        app.add_url_rule(
+            f"/_test/{endpoint}",
+            endpoint=endpoint,
+            view_func=lambda: endpoint,
+        )
     return app
 
 
@@ -147,6 +184,79 @@ class ChathamHsPageTest(unittest.TestCase):
         self.assertIn(b"Delbarton", all_games.data)
         self.assertIn("Tappan Zee".encode(), all_games.data)
         self.assertNotIn(b">Bus<", all_games.data)
+        self.assertNotIn(b"Upload schedule JSON", all_games.data)
+
+    @patch("app.projects.chatham_hs.routes.log_project_visit")
+    def test_admin_sees_upload_form(self, _log):
+        with self.client.session_transaction() as session:
+            session["_user_id"] = "1"
+            session["_fresh"] = True
+        response = self.client.get("/chatham-hs/")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Upload schedule JSON", response.data)
+
+    def test_anonymous_upload_is_rejected(self):
+        response = self.client.post("/chatham-hs/upload")
+        self.assertIn(response.status_code, (302, 401))
+        with self.app.app_context():
+            self.assertEqual(ChathamHsEvent.query.count(), 0)
+
+    @patch("app.projects.chatham_hs.pages.eastern_today", return_value=date(2026, 12, 30))
+    @patch("app.projects.chatham_hs.routes.log_project_visit")
+    def test_admin_upload_replaces_saved_games(self, _log, _today):
+        with self.app.app_context():
+            boys = _add_team(1296961, "Boys Varsity Basketball", "Boys")
+            girls = _add_team(1296964, "Girls Varsity Basketball", "Girls")
+            db.session.commit()
+            payload = {
+                "version": 1,
+                "events": [
+                    {
+                        "source_event_id": "1",
+                        "team_id": 1296961,
+                        "activity": "Basketball: Boys Varsity Game",
+                        "event_type": "game",
+                        "date": "2027-01-04",
+                        "time_raw": "7:00PM",
+                        "starts_at": "2027-01-04T19:00:00-05:00",
+                        "opponent": "Union Catholic Regional High School",
+                        "event_title": None,
+                        "home_away": "away",
+                        "location": "Union Catholic",
+                        "bus_depart": "4:00 PM",
+                    },
+                    {
+                        "source_event_id": "2",
+                        "team_id": 1296964,
+                        "activity": "Basketball: Girls Varsity Game",
+                        "event_type": "game",
+                        "date": "2027-01-02",
+                        "time_raw": "2:30PM",
+                        "starts_at": "2027-01-02T14:30:00-05:00",
+                        "opponent": "Tappan Zee High School",
+                        "event_title": None,
+                        "home_away": "home",
+                        "location": "Demarest High School",
+                        "bus_depart": "12:30 PM",
+                    },
+                ],
+            }
+
+        with self.client.session_transaction() as session:
+            session["_user_id"] = "1"
+            session["_fresh"] = True
+        response = self.client.post(
+            "/chatham-hs/upload",
+            data={
+                "schedule_file": (io.BytesIO(json.dumps(payload).encode()), "chatham_hs_schedule.json")
+            },
+            content_type="multipart/form-data",
+            follow_redirects=True,
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Imported 2 events", response.data)
+        self.assertIn("Tappan Zee".encode(), response.data)
+        self.assertIn(b"Union Catholic", response.data)
 
 
 class DisplayHelpersTest(unittest.TestCase):

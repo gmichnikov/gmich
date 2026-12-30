@@ -47,6 +47,34 @@
     font-size: 0.9rem;
 }
 
+.chatham-hs-upload {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.55rem;
+    margin-top: 0.55rem;
+}
+
+.chatham-hs-upload-label {
+    font-size: 0.85rem;
+    color: #52606d;
+}
+
+.chatham-hs-upload-input {
+    max-width: 100%;
+    font-size: 0.85rem;
+}
+
+.chatham-hs-upload-button {
+    padding: 0.18rem 0.65rem;
+    border: 1px solid #1f2933;
+    border-radius: 999px;
+    background: #1f2933;
+    color: #fff;
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+
 .chatham-hs-filters {
     display: flex;
     flex-wrap: wrap;
