@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block title %}Ops Log{% endblock %}
+
+{% block content %}
+<div class="ops-log-page">
+    <header class="ops-log-header">
+        <h1 class="ops-log-title">Ops Log</h1>
+        <p class="ops-log-note">
+            Memory is sampled every 2 minutes. Errors and samples are kept for 14 days.
+            {% if current_rss is not none %} Current memory: {{ current_rss }} MB.{% endif %}
+        </p>
+    </header>
+
+    {% if tables_missing %}
+    <p class="ops-log-message">The ops log tables are not in the database yet. Run the migration, then reload this page.</p>
+    {% else %}
+    <section class="ops-log-section">
+        <h2 class="ops-log-heading">Recent errors</h2>
+        {% if not errors %}
+        <p class="ops-log-message">No errors stored yet.</p>
+        {% else %}
+        <div class="ops-log-table-wrap">
+            <table class="ops-log-table">
+                <thead>
+                    <tr>
+                        <th>Time</th>
+                        <th>Dyno</th>
+                        <th>Request</th>
+                        <th>Error</th>
+                        <th>Recent paths</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for error in errors %}
+                    <tr>
+                        <td>{{ error.formatted_time }}</td>
+                        <td>{{ error.dyno }}</td>
+                        <td>{{ error.method or "" }} {{ error.path or "" }}</td>
+                        <td>
+                            <strong>{{ error.error_type }}</strong>
+                            {% if error.message %}<div class="ops-log-detail">{{ error.message }}</div>{% endif %}
+                        </td>
+                        <td class="ops-log-paths">
+                            {% for item in error.parsed_requests %}
+                            <div>{{ item.method }} {{ item.path }} {{ item.status }}</div>
+                            {% endfor %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+    </section>
+
+    <section class="ops-log-section">
+        <h2 class="ops-log-heading">Memory samples</h2>
+        {% if not samples %}
+        <p class="ops-log-message">No memory samples stored yet.</p>
+        {% else %}
+        <div class="ops-log-table-wrap">
+            <table class="ops-log-table">
+                <thead>
+                    <tr>
+                        <th>Time</th>
+                        <th>Dyno</th>
+                        <th>Memory</th>
+                        <th>Recent paths</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for sample in samples %}
+                    <tr class="{% if sample.rss_mb >= 400 %}ops-log-high{% endif %}">
+                        <td>{{ sample.formatted_time }}</td>
+                        <td>{{ sample.dyno }}</td>
+                        <td>{{ sample.rss_mb }} MB</td>
+                        <td class="ops-log-paths">
+                            {% for item in sample.parsed_requests %}
+                            <div>{{ item.method }} {{ item.path }} {{ item.status }}</div>
+                            {% endfor %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+    </section>
+    {% endif %}
+</div>
+{% endblock %}

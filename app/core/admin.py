@@ -550,6 +550,53 @@ def _query_log_entries(user_tz):
     return log_entries
 
 
+@admin_bp.route("/ops")
+@login_required
+@admin_required
+def ops_log():
+    from sqlalchemy.exc import SQLAlchemyError
+
+    from app.core.ops_log import current_rss_mb, parse_recent_requests
+    from app.core.ops_models import OpsError, OpsMemorySample
+
+    user_tz = pytz.timezone(current_user.time_zone or "UTC")
+    current_rss = current_rss_mb()
+    tables_missing = False
+    samples = []
+    errors = []
+    try:
+        samples = (
+            OpsMemorySample.query.order_by(OpsMemorySample.sampled_at.desc()).limit(200).all()
+        )
+        errors = OpsError.query.order_by(OpsError.occurred_at.desc()).limit(50).all()
+    except SQLAlchemyError:
+        db.session.rollback()
+        tables_missing = True
+
+    def _format(dt):
+        if dt is None:
+            return ""
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=pytz.utc)
+        local = dt.astimezone(user_tz)
+        return local.strftime("%Y-%m-%d, %I:%M:%S %p ") + local.tzname()
+
+    for sample in samples:
+        sample.formatted_time = _format(sample.sampled_at)
+        sample.parsed_requests = parse_recent_requests(sample.recent_requests)
+    for error in errors:
+        error.formatted_time = _format(error.occurred_at)
+        error.parsed_requests = parse_recent_requests(error.recent_requests)
+
+    return render_template(
+        "admin/ops_log.html",
+        samples=samples,
+        errors=errors,
+        current_rss=current_rss,
+        tables_missing=tables_missing,
+    )
+
+
 @admin_bp.route("/view_logs")
 @login_required
 @admin_required

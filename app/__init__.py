@@ -231,6 +231,7 @@ def create_app():
 
     # Import models to ensure they're known to Flask-SQLAlchemy
     from app.models import User, LogEntry
+    from app.core.ops_models import OpsError, OpsMemorySample
     from app.projects.chatbot.models import ChatMessage
     from app.projects.ask_many_llms.models import LLMQuestion, LLMResponse
     from app.projects.better_signups.models import (
@@ -460,6 +461,10 @@ def create_app():
     init_election2026_commands(app)
     init_jbl_commands(app)
     init_chatham_hs_commands(app)
+
+    from app.core.ops_log import init_app as init_ops_log
+
+    init_ops_log(app)
 
     # App-level 404 handler — catches 404s from any blueprint (travel_log, notes, etc.)
     @app.errorhandler(404)

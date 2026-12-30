@@ -629,6 +629,70 @@ body {
   text-decoration: underline;
 }
 
+/* ===== Ops Log Page ===== */
+.ops-log-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 40px 20px;
+}
+
+.ops-log-header {
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+.ops-log-title {
+  font-size: 2.5rem;
+  color: white;
+  margin-bottom: 10px;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+}
+
+.ops-log-note,
+.ops-log-message {
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.ops-log-section {
+  background: white;
+  border-radius: 15px;
+  padding: 20px;
+  margin-bottom: 20px;
+}
+
+.ops-log-heading {
+  margin: 0 0 12px;
+  font-size: 1.2rem;
+}
+
+.ops-log-table-wrap {
+  overflow-x: auto;
+}
+
+.ops-log-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.ops-log-table th,
+.ops-log-table td {
+  text-align: left;
+  vertical-align: top;
+  padding: 8px 10px;
+  border-bottom: 1px solid #e6e6e6;
+}
+
+.ops-log-detail,
+.ops-log-paths {
+  color: #52606d;
+  font-size: 0.82rem;
+}
+
+.ops-log-high td {
+  background: #fff4e5;
+}
+
 /* ===== Admin Logs Page ===== */
 .admin-logs-container {
   max-width: 1200px;

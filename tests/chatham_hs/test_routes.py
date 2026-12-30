@@ -61,6 +61,7 @@ def _create_test_app():
         "admin.view_all_signup_lists",
         "admin.view_swap_requests",
         "admin.view_logs",
+        "admin.ops_log",
         "sports_schedule_admin.index",
         "admin.travel_log_tags",
         "betfake.admin_sync",
