@@ -377,6 +377,7 @@ def create_app():
     )
     from app.projects.madison_ymca.models import (
         MadisonYmcaAllowlist,
+        MadisonYmcaDigestSend,
         MadisonYmcaFavorite,
         MadisonYmcaFetchRun,
         MadisonYmcaSession,
