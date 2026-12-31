@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "madison_ymca/_session.html" import ymca_session_row %}
+
+{% block title %}Madison YMCA{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('madison_ymca.static', filename='madison_ymca.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="ymca-page">
+    <header class="ymca-header">
+        <h1 class="ymca-title">Madison YMCA</h1>
+        <p class="ymca-note">
+            Class schedule for the next 14 days.
+            <a href="{{ source_url }}" target="_blank" rel="noopener noreferrer">Official schedule</a>
+        </p>
+        <nav class="ymca-days" aria-label="Schedule dates">
+            {% for item in days %}
+            <a class="ymca-day{% if item.date == day %} ymca-day-on{% endif %}"
+               href="{{ url_for('madison_ymca.index', date=item.iso) }}">
+                {% if item.is_today %}Today{% else %}{{ item.label }}{% endif %}
+            </a>
+            {% endfor %}
+        </nav>
+    </header>
+
+    {% if not stored_count %}
+    <p class="ymca-message">No classes are stored yet.</p>
+    {% elif not rows %}
+    <p class="ymca-message">
+        {% if hide_ended_today %}
+        No remaining classes for today.
+        {% else %}
+        No classes are stored for {{ day.strftime('%A, %B %-d') }}.
+        {% endif %}
+    </p>
+    {% else %}
+    <section class="ymca-list" aria-label="Classes on {{ day.strftime('%A, %B %-d') }}">
+        {% for row in rows %}
+        {{ ymca_session_row(row) }}
+        {% endfor %}
+    </section>
+    {% endif %}
+</div>
+{% endblock %}

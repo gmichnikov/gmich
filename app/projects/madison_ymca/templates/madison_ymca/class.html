@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "madison_ymca/_session.html" import ymca_session_row %}
+
+{% block title %}{{ name }} · Madison YMCA{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('madison_ymca.static', filename='madison_ymca.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="ymca-page">
+    <header class="ymca-header">
+        <p class="ymca-back"><a href="{{ url_for('madison_ymca.index') }}">← Madison YMCA</a></p>
+        <h1 class="ymca-title">{{ name }}</h1>
+        <p class="ymca-note">
+            Remaining sessions in the next 14 days.
+            <a href="{{ source_url }}" target="_blank" rel="noopener noreferrer">Official schedule</a>
+        </p>
+    </header>
+
+    {% if not stored_count %}
+    <p class="ymca-message">No classes are stored yet.</p>
+    {% elif not rows %}
+    <p class="ymca-message">No upcoming sessions are stored for this class.</p>
+    {% else %}
+    <section class="ymca-list" aria-label="{{ name }} sessions">
+        {% for row in rows %}
+        {{ ymca_session_row(row, show_date=True) }}
+        {% endfor %}
+    </section>
+    {% endif %}
+</div>
+{% endblock %}

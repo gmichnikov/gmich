@@ -1,0 +1,147 @@
+/* Madison YMCA. Class names are prefixed so they do not collide. */
+
+.ymca-page {
+    max-width: 920px;
+    margin: 0 auto;
+    color: #1f2933;
+}
+
+.ymca-header,
+.ymca-session,
+.ymca-message {
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+}
+
+.ymca-header {
+    padding: 1rem 1rem 0.9rem;
+    margin-bottom: 0.75rem;
+}
+
+.ymca-title {
+    margin: 0 0 0.35rem;
+    font-size: 1.6rem;
+    line-height: 1.2;
+}
+
+.ymca-note,
+.ymca-back,
+.ymca-session-meta,
+.ymca-opens {
+    margin: 0;
+    color: #52606d;
+}
+
+.ymca-note a,
+.ymca-back a,
+.ymca-session-name a {
+    color: #0b6e4f;
+}
+
+.ymca-days {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.85rem;
+}
+
+.ymca-day {
+    display: inline-block;
+    padding: 0.28rem 0.55rem;
+    border-radius: 999px;
+    background: #f0f4f2;
+    color: #1f2933;
+    text-decoration: none;
+    font-size: 0.9rem;
+}
+
+.ymca-day-on {
+    background: #0b6e4f;
+    color: #fff;
+}
+
+.ymca-message {
+    padding: 1rem;
+}
+
+.ymca-list {
+    display: grid;
+    gap: 0.6rem;
+}
+
+.ymca-session {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.85rem 1rem;
+}
+
+.ymca-session-canceled {
+    opacity: 0.78;
+}
+
+.ymca-session-time {
+    margin: 0 0 0.2rem;
+    font-weight: 600;
+}
+
+.ymca-session-date {
+    display: inline-block;
+    min-width: 4.5rem;
+    color: #52606d;
+    font-weight: 500;
+}
+
+.ymca-session-name {
+    margin: 0 0 0.25rem;
+    font-size: 1.05rem;
+}
+
+.ymca-session-name a {
+    text-decoration: none;
+}
+
+.ymca-canceled {
+    display: inline-block;
+    margin-left: 0.4rem;
+    padding: 0.05rem 0.4rem;
+    border-radius: 999px;
+    background: #f8d7da;
+    color: #842029;
+    font-size: 0.75rem;
+    font-weight: 600;
+    vertical-align: middle;
+}
+
+.ymca-session-actions {
+    flex: 0 0 13rem;
+    text-align: right;
+}
+
+.ymca-register-link,
+.ymca-cal-link {
+    display: inline-block;
+    margin-top: 0.25rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.ymca-register-link {
+    color: #0b6e4f;
+}
+
+.ymca-cal-link {
+    color: #1d4e89;
+}
+
+@media (max-width: 700px) {
+    .ymca-session {
+        flex-direction: column;
+    }
+
+    .ymca-session-actions {
+        flex-basis: auto;
+        text-align: left;
+    }
+}

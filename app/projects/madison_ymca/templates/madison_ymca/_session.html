@@ -1,0 +1,28 @@
+{% macro ymca_session_row(row, show_date=False) %}
+{% set session = row.session %}
+<article class="ymca-session{% if session.canceled %} ymca-session-canceled{% endif %}">
+    <div class="ymca-session-main">
+        <p class="ymca-session-time">
+            {% if show_date %}<span class="ymca-session-date">{{ session.session_date.strftime('%a %-m/%-d') }}</span>{% endif %}
+            {{ session.time_raw }}
+        </p>
+        <h2 class="ymca-session-name">
+            <a href="{{ url_for('madison_ymca.class_schedule', name=session.name) }}">{{ session.name }}</a>
+            {% if session.canceled %}<span class="ymca-canceled">Canceled</span>{% endif %}
+        </h2>
+        <p class="ymca-session-meta">
+            {% if session.studio %}{{ session.studio }}{% endif %}
+            {% if session.category %} · {{ session.category }}{% endif %}
+            {% if session.instructor %} · {{ session.instructor }}{% endif %}
+        </p>
+    </div>
+    <div class="ymca-session-actions">
+        {% if row.show_calendar and row.calendar_url %}
+        <p class="ymca-opens">Registration opens {{ row.opens_label }}</p>
+        <a class="ymca-cal-link" href="{{ row.calendar_url }}" target="_blank" rel="noopener noreferrer">Add reminder to calendar</a>
+        {% elif row.show_register %}
+        <a class="ymca-register-link" href="{{ session.signup_url }}" target="_blank" rel="noopener noreferrer">Register</a>
+        {% endif %}
+    </div>
+</article>
+{% endmacro %}

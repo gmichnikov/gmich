@@ -729,6 +729,17 @@ PROJECTS = [
         "order": 39,
     },
     {
+        "id": "madison_ymca",
+        "name": "Madison YMCA",
+        "description": "Madison Area YMCA class schedule for the next 14 days",
+        "url": "/madison-ymca",
+        "auth_required": False,
+        "status": "active",
+        "type": "project",
+        "icon": "🏊",
+        "order": 40,
+    },
+    {
         "id": "recipes",
         "name": "Recipes",
         "description": "Kitchen ingredient sheets — public, no login",

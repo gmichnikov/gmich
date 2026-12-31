@@ -146,6 +146,7 @@ def create_app():
     from app.projects.njt.routes import njt_bp
     from app.projects.jbl.routes import jbl_bp
     from app.projects.chatham_hs.routes import chatham_hs_bp
+    from app.projects.madison_ymca.routes import madison_ymca_bp
 
     app.register_blueprint(main_bp)
     app.register_blueprint(agent_api_bp)
@@ -228,6 +229,7 @@ def create_app():
     app.register_blueprint(njt_bp)
     app.register_blueprint(jbl_bp)
     app.register_blueprint(chatham_hs_bp)
+    app.register_blueprint(madison_ymca_bp)
 
     # Import models to ensure they're known to Flask-SQLAlchemy
     from app.models import User, LogEntry
@@ -373,6 +375,10 @@ def create_app():
         ChathamHsFetchRun,
         ChathamHsTeam,
     )
+    from app.projects.madison_ymca.models import (
+        MadisonYmcaFetchRun,
+        MadisonYmcaSession,
+    )
     from app.projects.kids_ai.models import (
         KidsAiParent,
         KidsAiChild,
@@ -446,6 +452,7 @@ def create_app():
     from app.projects.election2026.commands import init_app as init_election2026_commands
     from app.projects.jbl.commands import init_app as init_jbl_commands
     from app.projects.chatham_hs.commands import init_app as init_chatham_hs_commands
+    from app.projects.madison_ymca.commands import init_app as init_madison_ymca_commands
     from app.core.commands import init_app as init_credit_commands
 
     init_credit_commands(app)
@@ -461,6 +468,7 @@ def create_app():
     init_election2026_commands(app)
     init_jbl_commands(app)
     init_chatham_hs_commands(app)
+    init_madison_ymca_commands(app)
 
     from app.core.ops_log import init_app as init_ops_log
 
