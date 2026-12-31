@@ -233,6 +233,16 @@ class MadisonYmcaFavoriteTest(unittest.TestCase):
         self.assertIn(b"Thu 12/31", favorites.data)
         self.assertIn(b"Fri 1/1", favorites.data)
         self.assertNotIn(b"Yoga", favorites.data)
+        self.assertIn(b">Calendar</a>", favorites.data)
+
+        favorites_calendar = self.client.get(
+            "/madison-ymca/?show=favorites&date=all&layout=calendar"
+        )
+        self.assertEqual(favorites_calendar.status_code, 200)
+        self.assertIn(b"ymca-cal-day", favorites_calendar.data)
+        self.assertIn(b"Thursday, December 31", favorites_calendar.data)
+        self.assertIn(b"Friday, January 1", favorites_calendar.data)
+        self.assertNotIn(b"Yoga", favorites_calendar.data)
 
         redirected = self.client.get("/madison-ymca/favorites")
         self.assertEqual(redirected.status_code, 302)

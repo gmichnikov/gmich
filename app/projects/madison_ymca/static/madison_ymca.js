@@ -88,6 +88,15 @@
                 visible += 1;
             }
         });
+        list.querySelectorAll("[data-ymca-cal-day]").forEach(function (day) {
+            var dayVisible = 0;
+            day.querySelectorAll("[data-ymca-class]").forEach(function (row) {
+                if (!row.hidden) {
+                    dayVisible += 1;
+                }
+            });
+            day.hidden = dayVisible === 0;
+        });
         list.hidden = visible === 0;
         if (empty) {
             empty.hidden = visible !== 0;

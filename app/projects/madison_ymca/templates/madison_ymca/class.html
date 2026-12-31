@@ -1,5 +1,4 @@
 {% extends "base.html" %}
-{% from "madison_ymca/_session.html" import ymca_session_row with context %}
 {% from "madison_ymca/_favorite.html" import ymca_favorite_button with context %}
 
 {% block title %}{{ name }} · Madison YMCA{% endblock %}
@@ -9,7 +8,7 @@
 {% endblock %}
 
 {% block content %}
-<div class="ymca-page">
+<div class="ymca-page{% if layout == 'calendar' %} ymca-page-calendar{% endif %}">
     <header class="ymca-header">
         <p class="ymca-back"><a href="{{ url_for('madison_ymca.index') }}">← Madison YMCA</a></p>
         <h1 class="ymca-title">
@@ -17,7 +16,11 @@
             {{ name }}
         </h1>
         <p class="ymca-note">
+            {% if all_days %}
             Remaining sessions in the next 14 days.
+            {% else %}
+            Sessions on {{ day.strftime('%A, %B %-d') }}.
+            {% endif %}
             <a href="{{ source_url }}" target="_blank" rel="noopener noreferrer">Official schedule</a>
         </p>
         {% include "madison_ymca/_nav.html" %}
@@ -34,13 +37,17 @@
     {% if not stored_count %}
     <p class="ymca-message">No classes are stored yet.</p>
     {% elif not rows %}
-    <p class="ymca-message">No upcoming sessions are stored for this class.</p>
+    <p class="ymca-message">
+        {% if all_days %}
+        No upcoming sessions are stored for this class.
+        {% elif hide_ended_today %}
+        No remaining sessions are stored for this class today.
+        {% else %}
+        No sessions are stored for this class on {{ day.strftime('%A, %B %-d') }}.
+        {% endif %}
+    </p>
     {% else %}
-    <section class="ymca-list" aria-label="{{ name }} sessions" data-ymca-schedule-list>
-        {% for row in rows %}
-        {{ ymca_session_row(row, show_date=True) }}
-        {% endfor %}
-    </section>
+    {% include "madison_ymca/_results.html" %}
     {% endif %}
 </div>
 {% endblock %}

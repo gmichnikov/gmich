@@ -202,6 +202,35 @@ class MadisonYmcaPageTest(unittest.TestCase):
         self.assertEqual(class_page.status_code, 200)
         self.assertNotIn(b"Wed 12/30", class_page.data)
         self.assertIn(b"Thu 12/31", class_page.data)
+        self.assertIn(
+            b'href="/madison-ymca/class?name=Adult+Pick+Up+Basketball&amp;date=2026-12-31"',
+            class_page.data,
+        )
+        self.assertNotIn(b'href="/madison-ymca/?date=2026-12-31"', class_page.data)
+
+        class_day = self.client.get(
+            "/madison-ymca/class?name=Adult+Pick+Up+Basketball&date=2026-12-31"
+        )
+        self.assertEqual(class_day.status_code, 200)
+        self.assertIn(b"Adult Pick Up Basketball", class_day.data)
+        self.assertIn(b"Sessions on Thursday, December 31.", class_day.data)
+        self.assertNotIn(b"Lap Swim", class_day.data)
+        self.assertNotIn(b"Yoga", class_day.data)
+
+        class_calendar = self.client.get(
+            "/madison-ymca/class?name=Adult+Pick+Up+Basketball&layout=calendar"
+        )
+        self.assertEqual(class_calendar.status_code, 200)
+        self.assertIn(b"ymca-cal-card", class_calendar.data)
+        self.assertIn(b"Thursday, December 31", class_calendar.data)
+        self.assertIn(b">Calendar</a>", class_calendar.data)
+        self.assertNotIn(b"ymca-session-actions", class_calendar.data)
+
+        all_days_calendar = self.client.get("/madison-ymca/?date=all&layout=calendar")
+        self.assertEqual(all_days_calendar.status_code, 200)
+        self.assertIn(b"ymca-cal-day", all_days_calendar.data)
+        self.assertIn(b"Wednesday, December 30", all_days_calendar.data)
+        self.assertIn(b"Thursday, December 31", all_days_calendar.data)
         self.assertIn(b"Filter by class name", response.data)
         self.assertNotIn(b"Hide canceled classes", response.data)
 

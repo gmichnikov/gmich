@@ -1,0 +1,39 @@
+{% from "madison_ymca/_session.html" import ymca_session_row with context %}
+{% from "madison_ymca/_calendar_card.html" import ymca_calendar_card with context %}
+
+{% if all_days and rows %}
+<nav class="ymca-days ymca-layout-toggle" aria-label="Schedule layout">
+    {% if view == 'class' %}
+    <a class="ymca-day{% if layout != 'calendar' %} ymca-day-on{% endif %}"
+       href="{{ url_for('madison_ymca.class_schedule', name=name, date='all', hide_canceled='1' if hide_canceled else none) }}">List</a>
+    <a class="ymca-day{% if layout == 'calendar' %} ymca-day-on{% endif %}"
+       href="{{ url_for('madison_ymca.class_schedule', name=name, date='all', hide_canceled='1' if hide_canceled else none, layout='calendar') }}">Calendar</a>
+    {% else %}
+    <a class="ymca-day{% if layout != 'calendar' %} ymca-day-on{% endif %}"
+       href="{{ url_for('madison_ymca.index', date='all', show='favorites' if show == 'favorites' else none, q=name_query or none, hide_canceled='1' if hide_canceled else none) }}">List</a>
+    <a class="ymca-day{% if layout == 'calendar' %} ymca-day-on{% endif %}"
+       href="{{ url_for('madison_ymca.index', date='all', show='favorites' if show == 'favorites' else none, q=name_query or none, hide_canceled='1' if hide_canceled else none, layout='calendar') }}">Calendar</a>
+    {% endif %}
+</nav>
+{% endif %}
+
+{% if layout == 'calendar' %}
+<section class="ymca-cal" aria-label="{% if view == 'class' %}{{ name }} by day{% elif show == 'favorites' %}Favorite classes by day{% else %}Classes by day{% endif %}" data-ymca-schedule-list>
+    {% for group in day_groups %}
+    <section class="ymca-cal-day" data-ymca-cal-day>
+        <h2 class="ymca-cal-day-title">{{ group.label }}</h2>
+        <div class="ymca-cal-day-list">
+            {% for row in group.rows %}
+            {{ ymca_calendar_card(row, show_name=(view != 'class')) }}
+            {% endfor %}
+        </div>
+    </section>
+    {% endfor %}
+</section>
+{% else %}
+<section class="ymca-list" aria-label="{% if view == 'class' %}{{ name }} sessions{% elif show == 'favorites' %}Favorite classes{% else %}Classes{% endif %}" data-ymca-schedule-list>
+    {% for row in rows %}
+    {{ ymca_session_row(row, show_date=all_days or view == 'class') }}
+    {% endfor %}
+</section>
+{% endif %}

@@ -34,6 +34,7 @@ from app.projects.madison_ymca.models import (
 )
 from app.projects.madison_ymca.pages import (
     day_views,
+    group_rows_by_day,
     parse_all_days,
     parse_day,
     session_view,
@@ -98,6 +99,12 @@ def _hide_canceled():
     return request.args.get("hide_canceled") == "1"
 
 
+def _layout(all_days):
+    if all_days and request.args.get("layout") == "calendar":
+        return "calendar"
+    return "list"
+
+
 @madison_ymca_bp.route("/")
 def index():
     log_project_visit("madison_ymca", "Madison YMCA")
@@ -106,6 +113,7 @@ def index():
     names = context["favorite_names"] if show == "favorites" else None
     sessions = sessions_in_window(names=names, day=day)
     rows = [session_view(session) for session in sessions]
+    layout = _layout(all_days)
     return render_template(
         "madison_ymca/index.html",
         day=day,
@@ -114,6 +122,7 @@ def index():
         show=show,
         days=day_views(today),
         rows=rows,
+        day_groups=group_rows_by_day(rows) if layout == "calendar" else [],
         stored_count=MadisonYmcaSession.query.count(),
         source_url=SOURCE_SCHEDULE_URL,
         hide_ended_today=(not all_days and day == today),
@@ -121,6 +130,7 @@ def index():
         name_query=_name_query(),
         hide_canceled=_hide_canceled(),
         has_canceled=_has_canceled(rows),
+        layout=layout,
         **context,
     )
 
@@ -156,24 +166,35 @@ def class_schedule():
     stored_sessions = sessions_for_class(name, include_ended=True)
     if not stored_sessions and MadisonYmcaSession.query.count():
         abort(404)
-    sessions = sessions_for_class(name)
     today = eastern_today()
+    date_value = request.args.get("date")
+    all_days = not date_value or parse_all_days(date_value)
+    day = None if all_days else parse_day(date_value, today=today)
+    sessions = sessions_for_class(name)
+    if day is not None:
+        sessions = [session for session in sessions if session.session_date == day]
     context = _favorite_context()
     display_name = stored_sessions[0].name if stored_sessions else name
     rows = [session_view(session) for session in sessions]
+    layout = _layout(all_days)
     return render_template(
         "madison_ymca/class.html",
         name=display_name,
         name_normalized=display_name.casefold(),
+        day=day,
+        today=today,
         days=day_views(today),
         rows=rows,
+        day_groups=group_rows_by_day(rows) if layout == "calendar" else [],
         stored_count=MadisonYmcaSession.query.count(),
         source_url=SOURCE_SCHEDULE_URL,
         view="class",
         show="all",
-        all_days=False,
+        all_days=all_days,
+        hide_ended_today=(not all_days and day == today),
         hide_canceled=_hide_canceled(),
         has_canceled=_has_canceled(rows),
+        layout=layout,
         **context,
     )
 

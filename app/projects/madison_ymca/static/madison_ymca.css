@@ -6,6 +6,10 @@
     color: #1f2933;
 }
 
+.ymca-page-calendar {
+    max-width: 1120px;
+}
+
 .ymca-header,
 .ymca-session,
 .ymca-message {
@@ -78,6 +82,85 @@
     gap: 0.6rem;
 }
 
+.ymca-layout-toggle {
+    margin: 0 0 0.75rem;
+}
+
+.ymca-cal {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 0.85rem;
+    align-items: start;
+}
+
+.ymca-cal-day {
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+    overflow: hidden;
+}
+
+.ymca-cal-day-title {
+    margin: 0;
+    padding: 0.6rem 0.8rem;
+    background: #e7f0eb;
+    font-size: 0.95rem;
+}
+
+.ymca-cal-day-list {
+    display: grid;
+    gap: 0.55rem;
+    padding: 0.65rem;
+}
+
+.ymca-cal-card {
+    padding: 0.55rem 0.65rem;
+    border: 1px solid #e4e7eb;
+    border-radius: 8px;
+    background: #fff;
+}
+
+.ymca-cal-card-canceled {
+    opacity: 0.78;
+}
+
+.ymca-cal-card-time,
+.ymca-cal-card-name,
+.ymca-cal-card-meta,
+.ymca-cal-card-opens {
+    margin: 0;
+}
+
+.ymca-cal-card-time {
+    font-weight: 600;
+}
+
+.ymca-cal-card-name {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    flex-wrap: wrap;
+    margin-top: 0.2rem;
+    font-weight: 600;
+}
+
+.ymca-cal-card-name a {
+    color: #0b6e4f;
+    text-decoration: none;
+}
+
+.ymca-cal-card-meta,
+.ymca-cal-card-opens {
+    margin-top: 0.15rem;
+    color: #52606d;
+    font-size: 0.88rem;
+}
+
+.ymca-cal-card .ymca-register-link,
+.ymca-cal-card .ymca-cal-link {
+    margin-top: 0.35rem;
+}
+
 .ymca-extra-filters {
     display: flex;
     flex-wrap: wrap;
@@ -114,6 +197,9 @@
 
 .ymca-session[hidden],
 .ymca-list[hidden],
+.ymca-cal[hidden],
+.ymca-cal-day[hidden],
+.ymca-cal-card[hidden],
 .ymca-message[hidden] {
     display: none;
 }
@@ -311,6 +397,10 @@
 }
 
 @media (max-width: 700px) {
+    .ymca-cal {
+        grid-template-columns: 1fr;
+    }
+
     .ymca-session {
         flex-direction: column;
     }

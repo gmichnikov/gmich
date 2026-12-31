@@ -1,0 +1,28 @@
+{% from "madison_ymca/_favorite.html" import ymca_favorite_button with context %}
+{% macro ymca_calendar_card(row, show_name=True) %}
+{% set session = row.session %}
+<article class="ymca-cal-card{% if session.canceled %} ymca-cal-card-canceled{% endif %}"
+         data-ymca-class="{{ session.name_normalized }}"
+         data-ymca-canceled="{{ '1' if session.canceled else '0' }}">
+    <p class="ymca-cal-card-time">{{ session.time_raw }}</p>
+    {% if show_name %}
+    <p class="ymca-cal-card-name">
+        {{ ymca_favorite_button(session.name, session.name_normalized) }}
+        <a href="{{ url_for('madison_ymca.class_schedule', name=session.name) }}">{{ session.name }}</a>
+        {% if session.canceled %}<span class="ymca-canceled">Canceled</span>{% endif %}
+    </p>
+    {% elif session.canceled %}
+    <p class="ymca-cal-card-name"><span class="ymca-canceled">Canceled</span></p>
+    {% endif %}
+    <p class="ymca-cal-card-meta">
+        {% if session.studio %}{{ session.studio|ymca_text }}{% endif %}
+        {% if session.instructor %}{% if session.studio %} · {% endif %}{{ session.instructor|ymca_text }}{% endif %}
+    </p>
+    {% if row.show_calendar and row.calendar_url %}
+    <p class="ymca-cal-card-opens">Opens {{ row.opens_label }}</p>
+    <a class="ymca-cal-link" href="{{ row.calendar_url }}" target="_blank" rel="noopener noreferrer">Add reminder</a>
+    {% elif row.show_register %}
+    <a class="ymca-register-link" href="{{ session.signup_url }}" target="_blank" rel="noopener noreferrer">Register</a>
+    {% endif %}
+</article>
+{% endmacro %}

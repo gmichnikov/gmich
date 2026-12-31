@@ -5,25 +5,36 @@
 {% set show_value = 'favorites' if current_show == 'favorites' else none %}
 {% set q_value = name_query if name_query is defined and name_query else none %}
 {% set hide_canceled_value = '1' if hide_canceled is defined and hide_canceled else none %}
+{% set layout_value = 'calendar' if layout is defined and layout == 'calendar' and current_all_days else none %}
 
 {% if can_favorite and view != 'class' %}
 <nav class="ymca-days" aria-label="Class filter">
     <a class="ymca-day{% if current_show != 'favorites' %} ymca-day-on{% endif %}"
-       href="{{ url_for('madison_ymca.index', date=date_value, q=q_value, hide_canceled=hide_canceled_value) }}">All Classes</a>
+       href="{{ url_for('madison_ymca.index', date=date_value, q=q_value, hide_canceled=hide_canceled_value, layout=layout_value) }}">All Classes</a>
     <a class="ymca-day{% if current_show == 'favorites' %} ymca-day-on{% endif %}"
-       href="{{ url_for('madison_ymca.index', date=date_value, show='favorites', q=q_value, hide_canceled=hide_canceled_value) }}">Favorites</a>
+       href="{{ url_for('madison_ymca.index', date=date_value, show='favorites', q=q_value, hide_canceled=hide_canceled_value, layout=layout_value) }}">Favorites</a>
 </nav>
 {% endif %}
 
 <nav class="ymca-days" aria-label="Schedule dates">
-    {% if view != 'class' %}
+    {% if view == 'class' %}
     <a class="ymca-day{% if current_all_days %} ymca-day-on{% endif %}"
-       href="{{ url_for('madison_ymca.index', date='all', show=show_value, q=q_value, hide_canceled=hide_canceled_value) }}">All days</a>
+       href="{{ url_for('madison_ymca.class_schedule', name=name, date='all', hide_canceled=hide_canceled_value, layout=layout_value) }}">All days</a>
+    {% else %}
+    <a class="ymca-day{% if current_all_days %} ymca-day-on{% endif %}"
+       href="{{ url_for('madison_ymca.index', date='all', show=show_value, q=q_value, hide_canceled=hide_canceled_value, layout=layout_value) }}">All days</a>
     {% endif %}
     {% for item in days %}
-    <a class="ymca-day{% if view != 'class' and not current_all_days and current_day and item.date == current_day %} ymca-day-on{% endif %}"
+    {% if view == 'class' %}
+    <a class="ymca-day{% if not current_all_days and current_day and item.date == current_day %} ymca-day-on{% endif %}"
+       href="{{ url_for('madison_ymca.class_schedule', name=name, date=item.iso, hide_canceled=hide_canceled_value) }}">
+        {% if item.is_today %}Today{% else %}{{ item.label }}{% endif %}
+    </a>
+    {% else %}
+    <a class="ymca-day{% if not current_all_days and current_day and item.date == current_day %} ymca-day-on{% endif %}"
        href="{{ url_for('madison_ymca.index', date=item.iso, show=show_value, q=q_value, hide_canceled=hide_canceled_value) }}">
         {% if item.is_today %}Today{% else %}{{ item.label }}{% endif %}
     </a>
+    {% endif %}
     {% endfor %}
 </nav>

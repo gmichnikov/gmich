@@ -1,5 +1,4 @@
 {% extends "base.html" %}
-{% from "madison_ymca/_session.html" import ymca_session_row with context %}
 
 {% block title %}Madison YMCA{% endblock %}
 
@@ -8,7 +7,7 @@
 {% endblock %}
 
 {% block content %}
-<div class="ymca-page">
+<div class="ymca-page{% if layout == 'calendar' %} ymca-page-calendar{% endif %}">
     <header class="ymca-header">
         <h1 class="ymca-title">Madison YMCA</h1>
         <p class="ymca-note">
@@ -47,11 +46,7 @@
         {% endif %}
     </p>
     {% else %}
-    <section class="ymca-list" aria-label="{% if show == 'favorites' %}Favorite classes{% else %}Classes{% endif %}" data-ymca-schedule-list>
-        {% for row in rows %}
-        {{ ymca_session_row(row, show_date=all_days) }}
-        {% endfor %}
-    </section>
+    {% include "madison_ymca/_results.html" %}
     {% endif %}
 </div>
 {% endblock %}

@@ -170,6 +170,22 @@ def session_view(session, now=None):
     }
 
 
+def group_rows_by_day(rows):
+    groups = []
+    current = None
+    for row in rows:
+        session_day = row["session"].session_date
+        if current is None or current["date"] != session_day:
+            current = {
+                "date": session_day,
+                "label": session_day.strftime("%A, %B %-d"),
+                "rows": [],
+            }
+            groups.append(current)
+        current["rows"].append(row)
+    return groups
+
+
 def day_views(today=None):
     today = today or eastern_today()
     days = []
