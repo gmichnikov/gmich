@@ -38,6 +38,10 @@ def parse_day(value, today=None):
     return day
 
 
+def parse_all_days(value):
+    return (value or "").strip().lower() == "all"
+
+
 def session_ends_at(session):
     starts_at = _as_eastern(session.starts_at)
     if starts_at is not None and session.duration_min:
@@ -95,6 +99,31 @@ def sessions_for_class(name, now=None, include_ended=False):
     if include_ended:
         return sessions
     return visible_sessions(sessions, now=now)
+
+
+def sessions_in_window(now=None, names=None, day=None):
+    if names is not None and not names:
+        return []
+    start, end = window_dates()[0], window_dates()[-1]
+    query = MadisonYmcaSession.query.filter(
+        MadisonYmcaSession.session_date >= start,
+        MadisonYmcaSession.session_date <= end,
+    )
+    if day is not None:
+        query = query.filter(MadisonYmcaSession.session_date == day)
+    if names is not None:
+        query = query.filter(MadisonYmcaSession.name_normalized.in_(list(names)))
+    sessions = query.order_by(
+        MadisonYmcaSession.session_date,
+        MadisonYmcaSession.starts_at,
+        MadisonYmcaSession.name,
+        MadisonYmcaSession.id,
+    ).all()
+    return visible_sessions(sessions, now=now)
+
+
+def sessions_for_favorites(name_normalized_set, now=None, day=None):
+    return sessions_in_window(now=now, names=name_normalized_set, day=day)
 
 
 def class_names():

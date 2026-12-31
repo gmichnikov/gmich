@@ -1,0 +1,21 @@
+<div class="ymca-extra-filters" data-ymca-schedule-filters>
+    {% if view != 'class' %}
+    <label class="ymca-filter-label" for="ymca-name-filter">Filter by class name</label>
+    <input id="ymca-name-filter"
+           class="ymca-name-filter"
+           type="search"
+           value="{{ name_query or '' }}"
+           placeholder="e.g. basket or fam"
+           autocomplete="off"
+           data-ymca-name-filter>
+    {% endif %}
+    {% if has_canceled %}
+    <label class="ymca-cancel-toggle">
+        <input type="checkbox"
+               data-ymca-hide-canceled
+               {% if hide_canceled %}checked{% endif %}>
+        Hide canceled classes
+    </label>
+    {% endif %}
+</div>
+<p class="ymca-message" data-ymca-filter-empty hidden>No classes match these filters.</p>

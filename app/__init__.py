@@ -376,6 +376,8 @@ def create_app():
         ChathamHsTeam,
     )
     from app.projects.madison_ymca.models import (
+        MadisonYmcaAllowlist,
+        MadisonYmcaFavorite,
         MadisonYmcaFetchRun,
         MadisonYmcaSession,
     )

@@ -4,6 +4,7 @@ from datetime import date, datetime
 from app.projects.madison_ymca.constants import EASTERN
 from app.projects.madison_ymca.parse import (
     ScheduleFetchError,
+    clean_text,
     normalize_class_name,
     parse_end_clock,
     parse_schedule,
@@ -172,3 +173,25 @@ class ParseScheduleTest(unittest.TestCase):
     def test_rejects_payload_without_rows(self):
         with self.assertRaises(ScheduleFetchError):
             parse_schedule({"nope": []}, date(2026, 12, 30))
+
+    def test_clean_text_strips_substitute_instructor_html(self):
+        raw = 'Mindy Y.<span class="subbed" style="color: #CC0000;">(sub for Galina I.)</span>'
+        self.assertEqual(clean_text(raw), "Mindy Y. (sub for Galina I.)")
+
+        sessions = parse_schedule(
+            {
+                "aaData": [
+                    _row(
+                        "Wednesday, December 30, 2026",
+                        "6:00pm-6:55pm",
+                        "Group Exercise",
+                        "Buttenheim",
+                        "Group Exercise",
+                        raw,
+                        OPEN_HTML,
+                    )
+                ]
+            },
+            date(2026, 12, 30),
+        )
+        self.assertEqual(sessions[0]["instructor"], "Mindy Y. (sub for Galina I.)")

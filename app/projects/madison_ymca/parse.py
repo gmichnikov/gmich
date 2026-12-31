@@ -18,6 +18,7 @@ START_INFO_RE = re.compile(
     re.IGNORECASE,
 )
 CANCELED_PREFIX = "CANCELED:"
+TAG_RE = re.compile(r"<[^>]+>")
 
 
 class ScheduleFetchError(Exception):
@@ -36,6 +37,7 @@ class _AnchorParser(HTMLParser):
 
 def clean_text(value):
     text = html.unescape(value or "").replace("\xa0", " ")
+    text = TAG_RE.sub(" ", text)
     return " ".join(text.split())
 
 

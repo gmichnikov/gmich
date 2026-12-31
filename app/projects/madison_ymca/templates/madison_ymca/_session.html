@@ -1,19 +1,23 @@
+{% from "madison_ymca/_favorite.html" import ymca_favorite_button with context %}
 {% macro ymca_session_row(row, show_date=False) %}
 {% set session = row.session %}
-<article class="ymca-session{% if session.canceled %} ymca-session-canceled{% endif %}">
+<article class="ymca-session{% if session.canceled %} ymca-session-canceled{% endif %}"
+         data-ymca-class="{{ session.name_normalized }}"
+         data-ymca-canceled="{{ '1' if session.canceled else '0' }}">
     <div class="ymca-session-main">
         <p class="ymca-session-time">
             {% if show_date %}<span class="ymca-session-date">{{ session.session_date.strftime('%a %-m/%-d') }}</span>{% endif %}
             {{ session.time_raw }}
         </p>
         <h2 class="ymca-session-name">
+            {{ ymca_favorite_button(session.name, session.name_normalized) }}
             <a href="{{ url_for('madison_ymca.class_schedule', name=session.name) }}">{{ session.name }}</a>
             {% if session.canceled %}<span class="ymca-canceled">Canceled</span>{% endif %}
         </h2>
         <p class="ymca-session-meta">
-            {% if session.studio %}{{ session.studio }}{% endif %}
-            {% if session.category %} · {{ session.category }}{% endif %}
-            {% if session.instructor %} · {{ session.instructor }}{% endif %}
+            {% if session.studio %}{{ session.studio|ymca_text }}{% endif %}
+            {% if session.category %} · {{ session.category|ymca_text }}{% endif %}
+            {% if session.instructor %} · {{ session.instructor|ymca_text }}{% endif %}
         </p>
     </div>
     <div class="ymca-session-actions">

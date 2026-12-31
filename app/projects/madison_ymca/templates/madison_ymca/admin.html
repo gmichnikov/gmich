@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}Madison YMCA Allowlist{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('madison_ymca.static', filename='madison_ymca.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="admin-page-container">
+    <div class="admin-card">
+        <div class="admin-header">
+            <h1 class="admin-title">Madison YMCA Allowlist</h1>
+            <p class="admin-subtitle">Allowlisted users can favorite classes. Removing someone keeps their saved favorites.</p>
+        </div>
+
+        <label class="admin-label" for="ymca-admin-search">Find a user by email</label>
+        <input id="ymca-admin-search" class="ymca-admin-search" type="search" placeholder="Type part of an email" autocomplete="off">
+
+        <h2 class="admin-subtitle ymca-admin-heading">Add a user</h2>
+        {% if available_users %}
+        <ul class="ymca-admin-list" data-ymca-admin-available>
+            {% for user in available_users %}
+            <li class="ymca-admin-item" data-ymca-email="{{ user.email|lower }}">
+                <div>
+                    <strong>{{ user.email }}</strong>
+                    <div class="admin-footer-text">{{ user.full_name }}</div>
+                </div>
+                <form method="post">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="user_id" value="{{ user.id }}">
+                    <button type="submit" class="admin-submit-btn">Add</button>
+                </form>
+            </li>
+            {% endfor %}
+        </ul>
+        <p class="admin-footer-text ymca-admin-empty" data-ymca-admin-available-empty hidden>No matching users to add.</p>
+        {% else %}
+        <p class="admin-footer-text">Every hub user is already allowlisted, or there are no users yet.</p>
+        {% endif %}
+
+        <h2 class="admin-subtitle ymca-admin-heading">Current allowlist</h2>
+        {% if allowlisted %}
+        <ul class="ymca-admin-list" data-ymca-admin-current>
+            {% for row in allowlisted %}
+            <li class="ymca-admin-item" data-ymca-email="{{ (row.user.email if row.user else '')|lower }}">
+                <div>
+                    <strong>{{ row.user.email if row.user else row.user_id }}</strong>
+                    <div class="admin-footer-text">
+                        {{ favorite_counts.get(row.user_id, 0) }}
+                        favorite{{ '' if favorite_counts.get(row.user_id, 0) == 1 else 's' }}
+                    </div>
+                </div>
+                <form method="post" action="{{ url_for('madison_ymca.admin_remove_allowlist', allowlist_id=row.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="admin-link ymca-admin-remove">Remove</button>
+                </form>
+            </li>
+            {% endfor %}
+        </ul>
+        <p class="admin-footer-text ymca-admin-empty" data-ymca-admin-current-empty hidden>No matching allowlisted users.</p>
+        {% else %}
+        <p class="admin-footer-text">No users allowlisted yet.</p>
+        {% endif %}
+
+        <div class="admin-footer">
+            <p class="admin-footer-text"><a href="{{ url_for('madison_ymca.index') }}" class="admin-link">Madison YMCA schedule →</a></p>
+            <p class="admin-footer-text"><a href="{{ url_for('main.index') }}" class="admin-link">← Back to Home</a></p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('madison_ymca.static', filename='madison_ymca.js') }}"></script>
+{% endblock %}

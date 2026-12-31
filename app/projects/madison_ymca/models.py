@@ -54,3 +54,43 @@ class MadisonYmcaSession(db.Model):
 
     def __repr__(self):
         return f"<MadisonYmcaSession {self.session_date} {self.name}>"
+
+
+class MadisonYmcaAllowlist(db.Model):
+    """Hub user allowed to favorite classes and receive YMCA emails."""
+
+    __tablename__ = "madison_ymca_allowlist"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False, unique=True)
+    created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=_utcnow)
+    created_by_user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=True)
+
+    user = db.relationship("User", foreign_keys=[user_id])
+    created_by = db.relationship("User", foreign_keys=[created_by_user_id])
+
+    def __repr__(self):
+        return f"<MadisonYmcaAllowlist {self.user_id}>"
+
+
+class MadisonYmcaFavorite(db.Model):
+    """One class name favorited by an allowlisted user."""
+
+    __tablename__ = "madison_ymca_favorite"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False, index=True)
+    name = db.Column(db.String(200), nullable=False)
+    name_normalized = db.Column(db.String(200), nullable=False)
+    created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=_utcnow)
+
+    user = db.relationship("User", foreign_keys=[user_id])
+
+    __table_args__ = (
+        db.UniqueConstraint(
+            "user_id", "name_normalized", name="uq_madison_ymca_favorite_user_name"
+        ),
+    )
+
+    def __repr__(self):
+        return f"<MadisonYmcaFavorite {self.user_id} {self.name}>"

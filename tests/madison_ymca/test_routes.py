@@ -9,7 +9,7 @@ from flask_wtf.csrf import CSRFProtect
 
 from app import db
 from app.projects.madison_ymca.constants import EASTERN
-from app.projects.madison_ymca.models import MadisonYmcaSession
+from app.projects.madison_ymca.models import MadisonYmcaAllowlist, MadisonYmcaSession
 from app.projects.madison_ymca.routes import madison_ymca_bp
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -94,12 +94,14 @@ class MadisonYmcaPageTest(unittest.TestCase):
         self.app = _create_test_app()
         self.client = self.app.test_client()
         with self.app.app_context():
-            db.create_all()
+            MadisonYmcaSession.__table__.create(db.engine)
+            MadisonYmcaAllowlist.__table__.create(db.engine)
 
     def tearDown(self):
         with self.app.app_context():
             db.session.remove()
-            db.drop_all()
+            MadisonYmcaAllowlist.__table__.drop(db.engine)
+            MadisonYmcaSession.__table__.drop(db.engine)
 
     @patch("app.projects.madison_ymca.routes.log_project_visit")
     def test_page_is_public_and_empty_without_data(self, _log):
@@ -175,6 +177,7 @@ class MadisonYmcaPageTest(unittest.TestCase):
 
         response = self.client.get("/madison-ymca/")
         self.assertEqual(response.status_code, 200)
+        self.assertIn(b">All days</a>", response.data)
         self.assertNotIn(b"Adult Pick Up Basketball", response.data)
         self.assertNotIn(b"Yoga", response.data)
         self.assertNotIn(b"BODYPUMP", response.data)
@@ -186,9 +189,61 @@ class MadisonYmcaPageTest(unittest.TestCase):
         self.assertEqual(next_day.status_code, 200)
         self.assertIn(b"Adult Pick Up Basketball", next_day.data)
 
+        all_days = self.client.get("/madison-ymca/?date=all")
+        self.assertEqual(all_days.status_code, 200)
+        self.assertIn(b"Lap Swim", all_days.data)
+        self.assertIn(b"Adult Pick Up Basketball", all_days.data)
+        self.assertIn(b"Wed 12/30", all_days.data)
+        self.assertIn(b"Thu 12/31", all_days.data)
+
         class_page = self.client.get(
             "/madison-ymca/class?name=Adult+Pick+Up+Basketball"
         )
         self.assertEqual(class_page.status_code, 200)
         self.assertNotIn(b"Wed 12/30", class_page.data)
         self.assertIn(b"Thu 12/31", class_page.data)
+        self.assertIn(b"Filter by class name", response.data)
+        self.assertNotIn(b"Hide canceled classes", response.data)
+
+        next_day_canceled = self.client.get("/madison-ymca/?date=2026-12-31")
+        self.assertNotIn(b"Hide canceled classes", next_day_canceled.data)
+
+        with self.app.app_context():
+            _add_session(
+                unique_id="7",
+                name="Family Basketball",
+                name_normalized="family basketball",
+                canceled=True,
+                session_date=date(2026, 12, 31),
+                date_label="Thursday, December 31, 2026",
+                time_raw="4:00pm-5:00pm",
+                starts_at=datetime(2026, 12, 31, 16, 0, tzinfo=EASTERN),
+                duration_min=60,
+                signup_url=None,
+            )
+
+        canceled_day = self.client.get("/madison-ymca/?date=2026-12-31")
+        self.assertIn(b"Hide canceled classes", canceled_day.data)
+        self.assertIn(b"Family Basketball", canceled_day.data)
+        self.assertIn(b'data-ymca-canceled="1"', canceled_day.data)
+
+        with self.app.app_context():
+            _add_session(
+                unique_id="8",
+                name="Yoga Flow",
+                name_normalized="yoga flow",
+                session_date=date(2026, 12, 31),
+                date_label="Thursday, December 31, 2026",
+                time_raw="5:00pm-6:00pm",
+                starts_at=datetime(2026, 12, 31, 17, 0, tzinfo=EASTERN),
+                duration_min=60,
+                studio="Buttenheim",
+                category="Group Exercise",
+                instructor='Mindy Y.<span class="subbed" style="color: #CC0000;">(sub for Galina I.)</span>',
+                signup_url=None,
+            )
+
+        sub_page = self.client.get("/madison-ymca/?date=2026-12-31")
+        self.assertIn(b"Mindy Y. (sub for Galina I.)", sub_page.data)
+        self.assertNotIn(b"<span class=\"subbed\"", sub_page.data)
+        self.assertNotIn(b"&lt;span class=", sub_page.data)

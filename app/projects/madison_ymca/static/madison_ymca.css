@@ -23,6 +23,10 @@
     margin: 0 0 0.35rem;
     font-size: 1.6rem;
     line-height: 1.2;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex-wrap: wrap;
 }
 
 .ymca-note,
@@ -44,6 +48,10 @@
     flex-wrap: wrap;
     gap: 0.4rem;
     margin-top: 0.85rem;
+}
+
+.ymca-days + .ymca-days {
+    margin-top: 0.55rem;
 }
 
 .ymca-day {
@@ -70,11 +78,44 @@
     gap: 0.6rem;
 }
 
+.ymca-extra-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.55rem 0.9rem;
+    margin-top: 0.85rem;
+}
+
+.ymca-filter-label {
+    font-size: 0.92rem;
+    color: #52606d;
+}
+
+.ymca-name-filter {
+    flex: 1 1 14rem;
+    min-width: 12rem;
+    max-width: 22rem;
+    padding: 0.4rem 0.55rem;
+}
+
+.ymca-cancel-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.92rem;
+}
+
 .ymca-session {
     display: flex;
     justify-content: space-between;
     gap: 1rem;
     padding: 0.85rem 1rem;
+}
+
+.ymca-session[hidden],
+.ymca-list[hidden],
+.ymca-message[hidden] {
+    display: none;
 }
 
 .ymca-session-canceled {
@@ -94,8 +135,69 @@
 }
 
 .ymca-session-name {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex-wrap: wrap;
     margin: 0 0 0.25rem;
     font-size: 1.05rem;
+}
+
+.ymca-fav-form {
+    margin: 0;
+}
+
+.ymca-fav-btn {
+    border: 0;
+    background: transparent;
+    color: #7b8794;
+    cursor: pointer;
+    font-size: 1.15rem;
+    line-height: 1;
+    padding: 0.1rem;
+}
+
+.ymca-fav-btn-on {
+    color: #c58b12;
+}
+
+.ymca-admin-search {
+    width: 100%;
+    max-width: 28rem;
+    margin: 0.4rem 0 1rem;
+    padding: 0.45rem 0.6rem;
+}
+
+.ymca-admin-heading {
+    margin-top: 1.4rem;
+}
+
+.ymca-admin-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.ymca-admin-item {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid #eee;
+}
+
+.ymca-admin-item[hidden],
+.ymca-admin-list[hidden],
+.ymca-admin-empty[hidden] {
+    display: none;
+}
+
+.ymca-admin-remove {
+    border: 0;
+    background: none;
+    cursor: pointer;
+    padding: 0;
 }
 
 .ymca-session-name a {

@@ -7,7 +7,7 @@ from flask import Flask
 
 from app import db
 from app.projects.madison_ymca.ingest import run_pull, stored_sessions
-from app.projects.madison_ymca.models import MadisonYmcaSession
+from app.projects.madison_ymca.models import MadisonYmcaFetchRun, MadisonYmcaSession
 from app.projects.madison_ymca.parse import ScheduleFetchError
 from tests.madison_ymca.test_parse import NOT_YET_HTML, OPEN_HTML, SWIM_HTML, _row
 
@@ -81,11 +81,13 @@ class IngestTest(unittest.TestCase):
         self.app = _create_test_app()
         self.ctx = self.app.app_context()
         self.ctx.push()
-        db.create_all()
+        MadisonYmcaFetchRun.__table__.create(db.engine)
+        MadisonYmcaSession.__table__.create(db.engine)
 
     def tearDown(self):
         db.session.remove()
-        db.drop_all()
+        MadisonYmcaSession.__table__.drop(db.engine)
+        MadisonYmcaFetchRun.__table__.drop(db.engine)
         self.ctx.pop()
 
     def test_successful_pull_saves_window(self):

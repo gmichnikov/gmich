@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "madison_ymca/_session.html" import ymca_session_row %}
+{% from "madison_ymca/_session.html" import ymca_session_row with context %}
 
 {% block title %}Madison YMCA{% endblock %}
 
@@ -15,32 +15,42 @@
             Class schedule for the next 14 days.
             <a href="{{ source_url }}" target="_blank" rel="noopener noreferrer">Official schedule</a>
         </p>
-        <nav class="ymca-days" aria-label="Schedule dates">
-            {% for item in days %}
-            <a class="ymca-day{% if item.date == day %} ymca-day-on{% endif %}"
-               href="{{ url_for('madison_ymca.index', date=item.iso) }}">
-                {% if item.is_today %}Today{% else %}{{ item.label }}{% endif %}
-            </a>
-            {% endfor %}
-        </nav>
+        {% include "madison_ymca/_nav.html" %}
+        {% if rows %}
+        {% include "madison_ymca/_filters.html" %}
+        {% endif %}
     </header>
 
     {% if not stored_count %}
     <p class="ymca-message">No classes are stored yet.</p>
+    {% elif show == 'favorites' and not favorites %}
+    <p class="ymca-message">Star a class name to add it to Favorites.</p>
     {% elif not rows %}
     <p class="ymca-message">
-        {% if hide_ended_today %}
+        {% if show == 'favorites' and all_days %}
+        None of your favorite classes have remaining sessions in the next 14 days.
+        {% elif show == 'favorites' and hide_ended_today %}
+        No remaining favorite classes for today.
+        {% elif show == 'favorites' %}
+        No favorite classes are stored for {{ day.strftime('%A, %B %-d') }}.
+        {% elif all_days %}
+        No remaining classes in the next 14 days.
+        {% elif hide_ended_today %}
         No remaining classes for today.
         {% else %}
         No classes are stored for {{ day.strftime('%A, %B %-d') }}.
         {% endif %}
     </p>
     {% else %}
-    <section class="ymca-list" aria-label="Classes on {{ day.strftime('%A, %B %-d') }}">
+    <section class="ymca-list" aria-label="{% if show == 'favorites' %}Favorite classes{% else %}Classes{% endif %}" data-ymca-schedule-list>
         {% for row in rows %}
-        {{ ymca_session_row(row) }}
+        {{ ymca_session_row(row, show_date=all_days) }}
         {% endfor %}
     </section>
     {% endif %}
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('madison_ymca.static', filename='madison_ymca.js') }}"></script>
 {% endblock %}

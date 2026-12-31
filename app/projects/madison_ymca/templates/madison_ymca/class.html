@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% from "madison_ymca/_session.html" import ymca_session_row %}
+{% from "madison_ymca/_session.html" import ymca_session_row with context %}
+{% from "madison_ymca/_favorite.html" import ymca_favorite_button with context %}
 
 {% block title %}{{ name }} · Madison YMCA{% endblock %}
 
@@ -11,11 +12,18 @@
 <div class="ymca-page">
     <header class="ymca-header">
         <p class="ymca-back"><a href="{{ url_for('madison_ymca.index') }}">← Madison YMCA</a></p>
-        <h1 class="ymca-title">{{ name }}</h1>
+        <h1 class="ymca-title">
+            {{ ymca_favorite_button(name, name_normalized) }}
+            {{ name }}
+        </h1>
         <p class="ymca-note">
             Remaining sessions in the next 14 days.
             <a href="{{ source_url }}" target="_blank" rel="noopener noreferrer">Official schedule</a>
         </p>
+        {% include "madison_ymca/_nav.html" %}
+        {% if rows and has_canceled %}
+        {% include "madison_ymca/_filters.html" %}
+        {% endif %}
     </header>
 
     {% if not stored_count %}
@@ -23,11 +31,15 @@
     {% elif not rows %}
     <p class="ymca-message">No upcoming sessions are stored for this class.</p>
     {% else %}
-    <section class="ymca-list" aria-label="{{ name }} sessions">
+    <section class="ymca-list" aria-label="{{ name }} sessions" data-ymca-schedule-list>
         {% for row in rows %}
         {{ ymca_session_row(row, show_date=True) }}
         {% endfor %}
     </section>
     {% endif %}
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('madison_ymca.static', filename='madison_ymca.js') }}"></script>
 {% endblock %}

@@ -1,0 +1,15 @@
+{% macro ymca_favorite_button(name, name_normalized) %}
+{% if can_favorite %}
+<form class="ymca-fav-form" method="post" action="{{ url_for('madison_ymca.toggle_favorite_route') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="name" value="{{ name }}">
+    <input type="hidden" name="next" value="{{ request.full_path }}">
+    <button class="ymca-fav-btn{% if name_normalized in favorite_names %} ymca-fav-btn-on{% endif %}"
+            type="submit"
+            aria-pressed="{{ 'true' if name_normalized in favorite_names else 'false' }}"
+            title="{{ 'Remove favorite' if name_normalized in favorite_names else 'Favorite this class' }}">
+        {{ '★' if name_normalized in favorite_names else '☆' }}
+    </button>
+</form>
+{% endif %}
+{% endmacro %}
