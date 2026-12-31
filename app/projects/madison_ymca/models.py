@@ -82,6 +82,9 @@ class MadisonYmcaFavorite(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False, index=True)
     name = db.Column(db.String(200), nullable=False)
     name_normalized = db.Column(db.String(200), nullable=False)
+    remind_weekdays = db.Column(
+        db.String(20), nullable=False, default="", server_default=""
+    )
     created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=_utcnow)
 
     user = db.relationship("User", foreign_keys=[user_id])
@@ -119,3 +122,33 @@ class MadisonYmcaDigestSend(db.Model):
 
     def __repr__(self):
         return f"<MadisonYmcaDigestSend {self.user_id} {self.digest_date} {self.status}>"
+
+
+class MadisonYmcaReminderSend(db.Model):
+    """One registration-open reminder attempt for a user and session."""
+
+    __tablename__ = "madison_ymca_reminder_send"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False, index=True)
+    session_unique_id = db.Column(db.String(32), nullable=False, index=True)
+    status = db.Column(db.String(20), nullable=False, default="sent")
+    error_summary = db.Column(db.String(500), nullable=True)
+    sent_at = db.Column(db.DateTime(timezone=True), nullable=True)
+    created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=_utcnow)
+
+    user = db.relationship("User", foreign_keys=[user_id])
+
+    __table_args__ = (
+        db.UniqueConstraint(
+            "user_id",
+            "session_unique_id",
+            name="uq_madison_ymca_reminder_send_user_session",
+        ),
+    )
+
+    def __repr__(self):
+        return (
+            f"<MadisonYmcaReminderSend {self.user_id} "
+            f"{self.session_unique_id} {self.status}>"
+        )

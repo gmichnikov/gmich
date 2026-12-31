@@ -216,6 +216,79 @@
     vertical-align: middle;
 }
 
+.ymca-settings-link-wrap {
+    margin: 0.7rem 0 0;
+}
+
+.ymca-settings-link {
+    color: #0b6e4f;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.ymca-reminders {
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+    padding: 1rem;
+}
+
+.ymca-reminders-title {
+    margin: 0 0 0.3rem;
+    font-size: 1.05rem;
+}
+
+.ymca-remind-item + .ymca-remind-item {
+    margin-top: 0.75rem;
+}
+
+.ymca-remind-name {
+    margin: 0.7rem 0 0.25rem;
+    font-weight: 600;
+}
+
+.ymca-remind-form {
+    margin: 0;
+}
+
+.ymca-remind-label {
+    margin: 0 0 0.35rem;
+    color: #52606d;
+    font-size: 0.92rem;
+}
+
+.ymca-remind-days {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.ymca-remind-day {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.22rem 0.5rem;
+    border-radius: 999px;
+    background: #f0f4f2;
+    font-size: 0.88rem;
+    cursor: pointer;
+}
+
+.ymca-remind-day-on {
+    background: #0b6e4f;
+    color: #fff;
+}
+
+.ymca-remind-save {
+    border: 0;
+    background: none;
+    color: #0b6e4f;
+    cursor: pointer;
+    font-weight: 600;
+    padding: 0.2rem 0.35rem;
+}
+
 .ymca-session-actions {
     flex: 0 0 13rem;
     text-align: right;

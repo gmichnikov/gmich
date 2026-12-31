@@ -1,0 +1,20 @@
+{% macro ymca_reminder_form(name, name_normalized, selected_weekdays) %}
+<form class="ymca-remind-form" method="post" action="{{ url_for('madison_ymca.save_favorite_reminders') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="name" value="{{ name }}">
+    <input type="hidden" name="next" value="{{ request.full_path }}">
+    <p class="ymca-remind-label">Remind me when registration opens for classes on</p>
+    <div class="ymca-remind-days">
+        {% for value, label in weekday_choices %}
+        <label class="ymca-remind-day{% if value in selected_weekdays %} ymca-remind-day-on{% endif %}">
+            <input type="checkbox"
+                   name="weekday"
+                   value="{{ value }}"
+                   {% if value in selected_weekdays %}checked{% endif %}>
+            {{ label }}
+        </label>
+        {% endfor %}
+        <button class="ymca-remind-save" type="submit">Save</button>
+    </div>
+</form>
+{% endmacro %}

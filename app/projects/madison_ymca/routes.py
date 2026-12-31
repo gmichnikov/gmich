@@ -19,7 +19,11 @@ from app.models import LogEntry, User
 from app.projects.madison_ymca.access import is_allowlisted
 from app.projects.madison_ymca.constants import SOURCE_SCHEDULE_URL
 from app.projects.madison_ymca.favorites import (
+    WEEKDAY_CHOICES,
     favorites_for_user,
+    parse_remind_weekdays,
+    remind_weekdays_for,
+    set_remind_weekdays,
     toggle_favorite,
 )
 from app.projects.madison_ymca.ingest import eastern_today
@@ -57,6 +61,10 @@ def _favorite_context():
         "can_favorite": can_favorite,
         "favorites": favorites,
         "favorite_names": {row.name_normalized for row in favorites},
+        "weekday_choices": WEEKDAY_CHOICES,
+        "remind_weekdays_by_name": {
+            row.name_normalized: remind_weekdays_for(row) for row in favorites
+        },
     }
 
 
@@ -125,6 +133,20 @@ def favorites():
     return redirect(url_for("madison_ymca.index", show="favorites", date="all"))
 
 
+@madison_ymca_bp.route("/email-settings")
+@login_required
+def email_settings():
+    if not is_allowlisted():
+        abort(403)
+    log_project_visit("madison_ymca", "Madison YMCA")
+    context = _favorite_context()
+    return render_template(
+        "madison_ymca/email_settings.html",
+        source_url=SOURCE_SCHEDULE_URL,
+        **context,
+    )
+
+
 @madison_ymca_bp.route("/class")
 def class_schedule():
     log_project_visit("madison_ymca", "Madison YMCA")
@@ -165,6 +187,24 @@ def toggle_favorite_route():
     if not normalize_class_name(name):
         abort(400)
     toggle_favorite(current_user.id, name)
+    return _redirect_back()
+
+
+@madison_ymca_bp.route("/favorites/reminders", methods=["POST"])
+@login_required
+def save_favorite_reminders():
+    if not is_allowlisted():
+        abort(403)
+    name = request.form.get("name")
+    if not normalize_class_name(name):
+        abort(400)
+    favorite = set_remind_weekdays(
+        current_user.id,
+        name,
+        parse_remind_weekdays(request.form.getlist("weekday")),
+    )
+    if favorite is None:
+        abort(404)
     return _redirect_back()
 
 

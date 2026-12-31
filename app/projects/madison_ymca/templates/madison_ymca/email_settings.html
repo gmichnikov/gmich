@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "madison_ymca/_reminders.html" import ymca_reminder_form with context %}
+
+{% block title %}Email reminder settings · Madison YMCA{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('madison_ymca.static', filename='madison_ymca.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="ymca-page">
+    <header class="ymca-header">
+        <p class="ymca-back"><a href="{{ url_for('madison_ymca.index', show='favorites', date='all') }}">← Madison YMCA favorites</a></p>
+        <h1 class="ymca-title">Email reminder settings</h1>
+        <p class="ymca-note">
+            Wednesday digest emails still include every upcoming favorite class.
+            Registration reminder emails stay off until you pick class days below.
+            <a href="{{ source_url }}" target="_blank" rel="noopener noreferrer">Official schedule</a>
+        </p>
+    </header>
+
+    {% if not favorites %}
+    <p class="ymca-message">Star a class name first, then come back here to choose reminder days.</p>
+    {% else %}
+    <section class="ymca-reminders" aria-label="Registration reminder emails">
+        {% for favorite in favorites %}
+        <div class="ymca-remind-item">
+            <p class="ymca-remind-name">{{ favorite.name }}</p>
+            {{ ymca_reminder_form(favorite.name, favorite.name_normalized, remind_weekdays_by_name.get(favorite.name_normalized, [])) }}
+        </div>
+        {% endfor %}
+    </section>
+    {% endif %}
+</div>
+{% endblock %}

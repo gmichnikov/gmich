@@ -380,6 +380,7 @@ def create_app():
         MadisonYmcaDigestSend,
         MadisonYmcaFavorite,
         MadisonYmcaFetchRun,
+        MadisonYmcaReminderSend,
         MadisonYmcaSession,
     )
     from app.projects.kids_ai.models import (

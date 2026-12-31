@@ -16,6 +16,11 @@
             <a href="{{ source_url }}" target="_blank" rel="noopener noreferrer">Official schedule</a>
         </p>
         {% include "madison_ymca/_nav.html" %}
+        {% if can_favorite %}
+        <p class="ymca-settings-link-wrap">
+            <a class="ymca-settings-link" href="{{ url_for('madison_ymca.email_settings') }}">Email reminder settings</a>
+        </p>
+        {% endif %}
         {% if rows %}
         {% include "madison_ymca/_filters.html" %}
         {% endif %}
