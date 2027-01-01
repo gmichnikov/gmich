@@ -147,6 +147,7 @@ def create_app():
     from app.projects.jbl.routes import jbl_bp
     from app.projects.chatham_hs.routes import chatham_hs_bp
     from app.projects.madison_ymca.routes import madison_ymca_bp
+    from app.projects.year_2027.routes import year_2027_bp
 
     app.register_blueprint(main_bp)
     app.register_blueprint(agent_api_bp)
@@ -230,6 +231,7 @@ def create_app():
     app.register_blueprint(jbl_bp)
     app.register_blueprint(chatham_hs_bp)
     app.register_blueprint(madison_ymca_bp)
+    app.register_blueprint(year_2027_bp)
 
     # Import models to ensure they're known to Flask-SQLAlchemy
     from app.models import User, LogEntry

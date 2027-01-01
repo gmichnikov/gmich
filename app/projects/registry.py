@@ -740,6 +740,17 @@ PROJECTS = [
         "order": 40,
     },
     {
+        "id": "year_2027",
+        "name": "2027",
+        "description": "How much of 2027 has gone by, hour by hour",
+        "url": "/2027",
+        "auth_required": False,
+        "status": "active",
+        "type": "project",
+        "icon": "📅",
+        "order": 41,
+    },
+    {
         "id": "recipes",
         "name": "Recipes",
         "description": "Kitchen ingredient sheets — public, no login",

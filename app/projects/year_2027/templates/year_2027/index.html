@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block title %}2027{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet" href="{{ url_for('year_2027.static', filename='year_2027.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="y27-page">
+    <header class="y27-header">
+        <h1 class="y27-title">2027</h1>
+        <p class="y27-percent" id="y27-percent">0.000%</p>
+    </header>
+    <div class="y27-grid" id="y27-grid" aria-hidden="true"></div>
+    <noscript>
+        <p class="y27-noscript">Turn on JavaScript to see live 2027 progress.</p>
+    </noscript>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('year_2027.static', filename='year_2027.js') }}"></script>
+{% endblock %}

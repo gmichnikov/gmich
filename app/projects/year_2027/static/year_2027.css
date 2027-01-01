@@ -1,0 +1,81 @@
+/* 2027 year progress. Class names are prefixed so they do not collide. */
+
+.y27-page {
+    max-width: 1120px;
+    margin: 0 auto;
+    color: #1f2933;
+}
+
+.y27-header {
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+    padding: 1.1rem 1.2rem 1rem;
+    margin-bottom: 0.85rem;
+    text-align: center;
+}
+
+.y27-title {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: #4b5563;
+}
+
+.y27-percent {
+    margin: 0.15rem 0 0;
+    font-size: clamp(2.4rem, 8vw, 4.2rem);
+    font-weight: 700;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+    color: #312e81;
+}
+
+.y27-grid {
+    display: grid;
+    grid-template-columns: repeat(120, 1fr);
+    gap: 1px;
+    width: 100%;
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+    padding: 8px;
+}
+
+.y27-cell {
+    aspect-ratio: 1;
+    background: #e5e7eb;
+    border-radius: 1px;
+}
+
+.y27-cell-done {
+    background: #4f46e5;
+}
+
+.y27-cell-now {
+    background: #f59e0b;
+}
+
+.y27-noscript {
+    margin: 0.85rem 0 0;
+    text-align: center;
+    color: #fff;
+}
+
+@media (max-width: 700px) {
+    .y27-header {
+        padding: 0.9rem 0.8rem 0.85rem;
+    }
+
+    .y27-grid {
+        grid-template-columns: repeat(60, 1fr);
+        gap: 0;
+        padding: 4px;
+        border-radius: 8px;
+    }
+
+    .y27-cell {
+        border-radius: 0;
+    }
+}
